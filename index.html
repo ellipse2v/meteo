@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Météo</title>
+  <meta name="description" content="Prévisions météo heure par heure, à 5 jours et à 15 jours pour plusieurs villes.">
+  <meta name="theme-color" content="#0f6fd1">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script type="module" src="assets/js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./">
+      <img src="assets/img/favicon.svg" alt="" width="28" height="28">
+      <span class="brand-name">Météo</span>
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#journee">Journée</a>
+      <a href="#j5">5 jours</a>
+      <a href="#j15">15 jours</a>
+      <a href="#modeles">Modèles</a>
+    </nav>
+    <label class="switch country-switch">
+      <span class="sr-only">Pays</span>
+      <select id="country-select"></select>
+    </label>
+    <label class="switch city-switch">
+      <span class="sr-only">Ville</span>
+      <select id="city-select"></select>
+    </label>
+    <label class="switch model-switch">
+      <span class="sr-only">Modèle météo</span>
+      <select id="model-select" title="Modèle météo"></select>
+    </label>
+  </header>
+
+  <main>
+    <div id="status" class="status" role="status" hidden></div>
+
+    <section class="hero card" aria-live="polite">
+      <div class="hero-main">
+        <h1 id="city-name">…</h1>
+        <p id="city-meta" class="muted"></p>
+        <div class="now">
+          <div id="now-icon" class="now-icon"></div>
+          <div>
+            <div id="now-temp" class="now-temp num">--°</div>
+            <div id="now-label" class="now-label"></div>
+          </div>
+        </div>
+      </div>
+      <dl id="now-details" class="now-details"></dl>
+      <div id="station" class="station"></div>
+    </section>
+
+    <section id="journee" class="card">
+      <div class="section-head">
+        <h2>La journée heure par heure</h2>
+        <div class="tabs" role="tablist" id="day-tabs">
+          <button role="tab" data-day="0" aria-selected="true">Aujourd'hui</button>
+          <button role="tab" data-day="1" aria-selected="false">Demain</button>
+        </div>
+      </div>
+      <div id="periods" class="periods"></div>
+    </section>
+
+    <section id="j5" class="card">
+      <div class="section-head">
+        <h2>Prévisions à 5 jours</h2>
+        <p class="muted small">Courbe horaire de température et pluie</p>
+      </div>
+      <div id="days5" class="days5"></div>
+      <div id="chart5" class="chart"></div>
+    </section>
+
+    <section id="j15" class="card">
+      <div class="section-head">
+        <h2>Tendance à 15 jours</h2>
+        <p class="muted small">Min / max par jour · zone colorée : 80 % des scénarios de l'ensemble ECMWF</p>
+      </div>
+      <div id="chart15" class="chart"></div>
+      <div class="table-wrap">
+        <table id="table15" class="table15"></table>
+      </div>
+    </section>
+
+    <section id="modeles" class="card">
+      <div class="section-head">
+        <h2>Comparaison des modèles sur 48 h</h2>
+        <p class="muted small">Température horaire de chaque modèle · points noirs : mesures de la station · touchez un nom pour le masquer</p>
+      </div>
+      <div id="model-legend" class="legend"></div>
+      <div id="chart-models" class="chart"></div>
+      <p id="model-spread" class="muted small"></p>
+      <div id="model-scores" class="table-wrap"></div>
+    </section>
+  </main>
+
+  <footer class="footer muted small">
+    <p id="updated"></p>
+    <p>Données <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a> (CC BY 4.0) :
+      modèles de Météo-France, DWD, MeteoSwiss, ItaliaMeteo, ECMWF, Met Office et NOAA.
+      Le modèle choisi sert pour les premiers jours, puis le meilleur modèle disponible prend le relais ;
+      ensemble ECMWF IFS pour la tendance à 15 jours.
+      Mesures : Météo-France (data.gouv.fr, Licence Ouverte 2.0) et Veðurstofa Íslands.</p>
+    <p>Inspiré de <a href="https://github.com/hlantuit/corbier-meteo" rel="noopener">corbier-meteo</a> de hlantuit.
+      Pour ajouter une ville, modifiez <code>cities.json</code>.</p>
+  </footer>
+</body>
+</html>

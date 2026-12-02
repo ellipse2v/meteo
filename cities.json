@@ -1,0 +1,53 @@
+{
+  "defaultCity": "saint-maur-des-fosses",
+  "models": {
+    "shortRange": "meteofrance_seamless",
+    "fallback": "best_match",
+    "ensemble": "ecmwf_ifs025"
+  },
+  "countries": [
+    {
+      "id": "france",
+      "name": "France",
+      "cities": [
+        { "id": "saint-maur-des-fosses", "name": "Saint-Maur-des-Fossés", "lat": 48.7939, "lon": 2.4932,
+          "stations": [
+            {"provider": "meteofrance", "id": "94068001", "name": "Saint-Maur (ST-MAUR)", "lat": 48.808667, "lon": 2.492333, "elevation": 48}
+          ] },
+        { "id": "amiens", "name": "Amiens", "lat": 49.8941, "lon": 2.2958,
+          "stations": [
+            {"provider": "meteofrance", "id": "80379002", "name": "Amiens-Glisy", "lat": 49.872, "lon": 2.3825, "elevation": 60}
+          ] },
+        { "id": "le-corbier", "name": "Le Corbier", "lat": 45.2406, "lon": 6.2688, "elevation": 1550,
+          "stations": [
+            {"provider": "meteofrance", "id": "73242003", "name": "Saint-Jean-d'Arves", "lat": 45.206833, "lon": 6.278833, "elevation": 1573}
+          ] }
+      ]
+    },
+    {
+      "id": "islande",
+      "name": "Islande",
+      "models": {"shortRange": "dmi_harmonie_arome_europe"},
+      "cities": [
+        { "id": "reykjavik", "name": "Reykjavík", "lat": 64.1355, "lon": -21.8954,
+          "stations": [
+            {"provider": "imo", "id": "1470", "name": "Reykjavík", "lat": 64.1289, "lon": -21.9082, "elevation": 60}
+          ] },
+        { "id": "vogar", "name": "Vogar", "lat": 63.9816, "lon": -22.3847,
+          "stations": [
+            {"provider": "imo", "id": "31363", "name": "Reykjanesbraut", "lat": 64.0027, "lon": -22.2296, "elevation": 25},
+            {"provider": "imo", "id": "1350", "name": "Keflavíkurflugvöllur", "lat": 63.9829, "lon": -22.6005, "elevation": 51}
+          ] },
+        { "id": "audsholt", "name": "Auðsholt", "lat": 64.1214, "lon": -20.4793,
+          "stations": [
+            {"provider": "imo", "id": "36411", "name": "Skálholt", "lat": 64.1323, "lon": -20.5308, "elevation": 60},
+            {"provider": "imo", "id": "6420", "name": "Árnes", "lat": 64.0405, "lon": -20.2521, "elevation": 87}
+          ] },
+        { "id": "vik", "name": "Vík í Mýrdal", "lat": 63.4194, "lon": -19.0097,
+          "stations": [
+            {"provider": "imo", "id": "6049", "name": "Vík í Mýrdal", "lat": 63.4224, "lon": -19.0019, "elevation": 63}
+          ] }
+      ]
+    }
+  ]
+}
