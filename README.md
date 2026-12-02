@@ -64,3 +64,7 @@ python -m http.server 8000   # then open http://localhost:8000
 - Inspired by [corbier-meteo](https://github.com/hlantuit/corbier-meteo) by hlantuit, a far more complete snow and weather observatory for Le Corbier. This project only keeps the weather forecast part, for any list of cities, and is written from scratch.
 - Measurements: Météo-France via data.gouv.fr (Licence Ouverte 2.0) and Veðurstofa Íslands.
 - Weather data: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0), carrying models from Météo-France, DWD, MeteoSwiss, ItaliaMeteo, ECMWF, Met Office and NOAA.
+
+## License
+
+[GNU AGPL v3](LICENSE). Credits above keep their own licenses for the data.
