@@ -106,10 +106,18 @@ async function loadStation(city) {
   return { station: null, stations };
 }
 
-function ago(utcKey) {
+// A measurement older than this is not shown: Météo-France on data.gouv.fr is 6 to 30 h late,
+// which is fine for the model scores but not worth reading as the current temperature.
+const MAX_MEASURE_AGE = 3;
+
+function ageHours(utcKey) {
   const ms = Date.now() - Date.UTC(+utcKey.slice(0, 4), +utcKey.slice(5, 7) - 1, +utcKey.slice(8, 10), +utcKey.slice(11, 13));
-  const h = Math.max(0, Math.round(ms / 3600000));
-  return h < 1 ? "il y a moins d'une heure" : h < 48 ? `il y a ${h} h` : `il y a ${Math.round(h / 24)} jours`;
+  return Math.max(0, Math.round(ms / 3600000));
+}
+
+function ago(utcKey) {
+  const h = ageHours(utcKey);
+  return h < 1 ? "il y a moins d'une heure" : `il y a ${h} h`;
 }
 
 function renderStation() {
@@ -138,7 +146,9 @@ function renderStation() {
       <b>${esc(s.name)}</b>
       <span class="muted small">${esc(prov.name)}${owner} · n° ${esc(s.id)} · à ${s.distance != null ? fmt.num(s.distance) : '?'} km · ${s.elevation != null ? Math.round(s.elevation) : '?'} m</span>
     </div>
-    <p class="small">Dernière mesure : <b class="num">${fmt.temp1(last.t)}</b> à ${dates.hour(local)} (${ago(last.time)})${details ? ` · ${details}` : ''}</p>
+    ${ageHours(last.time) <= MAX_MEASURE_AGE
+      ? `<p class="small">Dernière mesure : <b class="num">${fmt.temp1(last.t)}</b> à ${dates.hour(local)} (${ago(last.time)})${details ? ` · ${details}` : ''}</p>`
+      : `<p class="muted small">Mesures publiées avec plusieurs heures de retard : elles servent à corriger les prévisions.</p>`}
     ${sc ? `<label class="toggle small">
       <input type="checkbox" id="correct-toggle" ${state.correct ? 'checked' : ''}>
       <span>Corriger les températures avec cette station.
