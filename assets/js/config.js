@@ -60,7 +60,11 @@ function validStation(s) {
 export async function loadConfig(url = 'cities.json') {
   const res = await fetch(url, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`cities.json: HTTP ${res.status}`);
-  const raw = await res.json();
+  return parseConfig(await res.json());
+}
+
+// Same as loadConfig, from the parsed file (also used by scripts/update-history.mjs).
+export function parseConfig(raw) {
   const models = validModels(raw.models, DEFAULT_MODELS);
 
   const groups = Array.isArray(raw.countries) ? [...raw.countries] : [];

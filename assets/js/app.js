@@ -5,8 +5,12 @@ import { fetchForecast, fetchEnsemble, fetchComparison } from './api.js';
 import { MODELS, AUTO, modelInfo, modelName } from './models.js';
 import { renderChart } from './charts.js';
 import {
-  PROVIDERS, cityStations, fetchObservations, fetchModelsAtStation, scoreModels, correctionFor,
+  PROVIDERS, BANDS, cityStations, fetchObservations, fetchModelsAtStation, scoreModels, correctionAt,
 } from './stations.js';
+import { fetchHistory, mergeHistory } from './history.js';
+import {
+  snowDays, showSnow, snowHtml, AURORA_MIN_LAT, fetchKp, auroraNights, auroraHtml,
+} from './extras.js';
 import {
   codeLabel, weatherIcon, dominantCode, fmt, cardinal, windArrow, dates, localHourKey,
 } from './weather.js';
@@ -28,7 +32,7 @@ const CORRECT_KEY = 'meteo.correct';
 // raw / rawEns: as received; data / ens: what is shown (corrected with the station when enabled)
 const state = {
   config: null, city: null, model: AUTO, raw: null, rawEns: null, data: null, ens: null, cmp: null,
-  station: null, correct: true, hidden: new Set(), day: 0, loadedAt: null, token: 0,
+  station: null, kp: null, correct: true, hidden: new Set(), day: 0, loadedAt: null, token: 0,
 };
 const $ = (id) => document.getElementById(id);
 
@@ -68,24 +72,30 @@ function utcToLocal(key, offsetSec) {
 const nowUtcKey = () => new Date().toISOString().slice(0, 13) + ':00';
 
 // ---------- station correction ----------
+const LONG_MIN_DAYS = 7; // history needed before ranking the models over the long run
 // Subtract each model's mean temperature error at the station from the forecast. The model of each
 // value is known (`source`), so a day from AROME gets AROME's correction and a later day from the
 // fallback gets the fallback's.
+// With a 30-day history the correction also depends on the time of day (see correctionAt):
+// daily maxima take the afternoon correction, minima the night one.
+const MAX_HOUR = 15, MIN_HOUR = 5;
 function applyCorrection() {
   const raw = state.raw;
   const scores = state.correct ? state.station?.scores : null;
+  const long = state.station?.long;
   if (!raw || !scores) { state.data = raw; state.ens = state.rawEns; return; }
-  const fix = (values, source, fallback) => values.map((v, i) => (v == null ? v : v - correctionFor(scores, source[i] ?? fallback)));
   const fb = state.city.models.fallback;
+  const fix = (values, source, hourOf) => values.map((v, i) => (v == null ? v : v - correctionAt(scores, long, source[i] ?? fb, hourOf(i))));
   const h = { ...raw.hourly }, d = { ...raw.daily };
-  for (const v of ['temperature_2m', 'apparent_temperature']) h[v] = fix(raw.hourly[v], raw.hourly.source, fb);
-  for (const v of ['temperature_2m_max', 'temperature_2m_min', 'apparent_temperature_max', 'apparent_temperature_min']) {
-    d[v] = fix(raw.daily[v], raw.daily.source, fb);
-  }
+  const hourOf = (i) => +raw.hourly.time[i].slice(11, 13);
+  for (const v of ['temperature_2m', 'apparent_temperature']) h[v] = fix(raw.hourly[v], raw.hourly.source, hourOf);
+  for (const v of ['temperature_2m_max', 'apparent_temperature_max']) d[v] = fix(raw.daily[v], raw.daily.source, () => MAX_HOUR);
+  for (const v of ['temperature_2m_min', 'apparent_temperature_min']) d[v] = fix(raw.daily[v], raw.daily.source, () => MIN_HOUR);
   state.data = { ...raw, hourly: h, daily: d, corrected: true };
-  const c = correctionFor(scores, state.city.models.ensemble);
-  const shift = (q) => ({ p10: q.p10 - c, p50: q.p50 - c, p90: q.p90 - c });
-  state.ens = state.rawEns?.map((e) => ({ ...e, tmax: shift(e.tmax), tmin: shift(e.tmin) })) ?? null;
+  const em = state.city.models.ensemble;
+  const cMax = correctionAt(scores, long, em, MAX_HOUR), cMin = correctionAt(scores, long, em, MIN_HOUR);
+  const shift = (q, c) => ({ p10: q.p10 - c, p50: q.p50 - c, p90: q.p90 - c });
+  state.ens = state.rawEns?.map((e) => ({ ...e, tmax: shift(e.tmax, cMax), tmin: shift(e.tmin, cMin) })) ?? null;
 }
 
 // Stations of the city, measurements and model scores; the first station with enough data wins.
@@ -98,7 +108,10 @@ async function loadStation(city) {
       if (obs.filter((o) => o.t != null).length < 12) continue;
       const atStation = await fetchModelsAtStation(station, ids, 3);
       const scores = scoreModels(obs, atStation, nowUtcKey());
-      return { station, obs, scores, others: stations.filter((s) => s !== station) };
+      // 30 days kept by the daily GitHub Action, completed with the live data
+      const history = await fetchHistory(city.id); // ignored if it is about another station
+      const merged = history ? mergeHistory(history, obs, atStation, station) : null;
+      return { station, obs, scores, merged, others: stations.filter((s) => s !== station) };
     } catch (err) {
       console.warn('Station unavailable', station, err);
     }
@@ -154,7 +167,7 @@ function renderStation() {
       <span>Corriger les températures avec cette station.
         Sur les 3 derniers jours (${sc.n} heures mesurées), ${esc(scName)} y était en moyenne
         <b class="num">${sc.bias >= 0 ? '+' : ''}${fmt.num(sc.bias)} °C</b> trop ${sc.bias >= 0 ? 'chaud' : 'froid'}
-        (erreur moyenne ${fmt.num(sc.mae)} °C, ${fmt.num(sc.maeCorrected)} °C une fois corrigé).</span>
+        (erreur moyenne ${fmt.num(sc.mae)} °C, ${fmt.num(sc.maeCorrected)} °C une fois corrigé).${bandText(main)}</span>
     </label>` : '<p class="muted small">Pas encore assez de mesures pour corriger les modèles.</p>'}`;
   $('correct-toggle')?.addEventListener('change', (e) => {
     state.correct = e.target.checked;
@@ -164,8 +177,20 @@ function renderStation() {
   });
 }
 
+// "Sur 30 jours, … est plus froid la nuit (−1,2 °C) que l'après-midi (+0,4 °C) : …"
+function bandText(model) {
+  const l = state.station?.long?.[model];
+  if (!l?.bands || l.n < 168) return '';
+  const parts = BANDS.map((b, k) => (l.bands[k]?.n >= 30
+    ? `${b.name} <b class="num">${l.bands[k].bias >= 0 ? '+' : ''}${fmt.num(l.bands[k].bias)} °C</b>` : null)).filter(Boolean);
+  if (parts.length < 2) return '';
+  return ` Sur ${state.station.longDays} jours, son écart selon l'heure (${parts.join(', ')}) est aussi corrigé.`;
+}
+
 function renderScores() {
   const el = $('model-scores');
+  const long = state.station?.long;
+  if (long && Object.keys(long).length) { renderLongScores(el, long); return; }
   const scores = state.station?.scores;
   if (!scores || !Object.keys(scores).length) { el.innerHTML = ''; return; }
   const main = state.model === AUTO ? state.city.models.shortRange : state.model;
@@ -180,6 +205,26 @@ function renderScores() {
       <td class="num">${s.bias >= 0 ? '+' : ''}${fmt.num(s.bias)} °C</td>
       <td class="num">${fmt.num(s.mae)} °C</td>
       <td class="num">${fmt.num(s.maeCorrected)} °C</td>
+      <td class="num">${s.n}</td></tr>`).join('')}</tbody></table>`;
+}
+
+// Ranking over the history (about 30 days), with the error of the last 72 h for comparison.
+function renderLongScores(el, long) {
+  const recent = state.station.scores || {};
+  const main = state.model === AUTO ? state.city.models.shortRange : state.model;
+  const rows = Object.entries(long)
+    .filter(([m, s]) => (modelInfo(m) || m === 'best_match') && s.n >= 72)
+    .sort((a, b) => a[1].mae - b[1].mae);
+  const medal = ['🥇', '🥈', '🥉'];
+  el.innerHTML = `<table class="scores">
+    <caption class="small muted">Classement des modèles à la station ${esc(state.station.station.name)} sur ${state.station.longDays} jours (température, erreur moyenne)</caption>
+    <thead><tr><th>#</th><th>Modèle</th><th>Erreur ${state.station.longDays} j</th><th>Biais ${state.station.longDays} j</th><th>Erreur 72 h</th><th>Heures</th></tr></thead>
+    <tbody>${rows.map(([m, s], k) => `<tr class="${m === main ? 'is-main' : ''}">
+      <td class="num">${medal[k] || k + 1}</td>
+      <th scope="row">${modelInfo(m) ? `<span class="sw" style="background:${modelInfo(m).color}"></span>` : ''}${esc(modelName(m))}</th>
+      <td class="num">${fmt.num(s.mae)} °C</td>
+      <td class="num">${s.bias >= 0 ? '+' : ''}${fmt.num(s.bias)} °C</td>
+      <td class="num">${recent[m] ? `${fmt.num(recent[m].mae)} °C` : '—'}</td>
       <td class="num">${s.n}</td></tr>`).join('')}</tbody></table>`;
 }
 
@@ -298,6 +343,19 @@ function renderDays5() {
     </article>`);
   }
   $('days5').innerHTML = cards.join('');
+}
+
+// Snow section (mountain cities, or snow in the forecast) and northern lights (far north)
+function renderExtras() {
+  const snow = snowDays(state.data);
+  const showS = showSnow(state.city, snow);
+  $('neige').hidden = !showS;
+  $('snow').innerHTML = showS ? snowHtml(state.city, snow) : '';
+  const showA = state.city.lat >= AURORA_MIN_LAT && state.kp != null;
+  $('aurores').hidden = !showA;
+  $('aurora').innerHTML = showA
+    ? auroraHtml(auroraNights(state.data, state.kp, state.data.utcOffset, localHourKey(state.data.timezone)))
+    : '';
 }
 
 function nightShades(isDay) {
@@ -504,6 +562,7 @@ function renderAll() {
   renderNow();
   renderPeriods();
   renderDays5();
+  renderExtras();
   renderCharts();
   renderTable15();
   renderLegend();
@@ -525,14 +584,20 @@ async function load(city, { quiet = false } = {}) {
   if (!quiet) setStatus(`Chargement de la météo de ${city.name}…`);
   try {
     const req = requestedCity(city);
-    const [data, ens, cmp, station] = await Promise.all([
+    const [data, ens, cmp, station, kp] = await Promise.all([
       fetchForecast(req),
       fetchEnsemble(req).catch((err) => { console.warn('Ensemble unavailable', err); return null; }),
       fetchComparison(req, MODELS.map((m) => m.id)).catch((err) => { console.warn('Comparison unavailable', err); return null; }),
       loadStation(req).catch((err) => { console.warn('Station unavailable', err); return null; }),
+      city.lat >= AURORA_MIN_LAT ? fetchKp().catch((err) => { console.warn('Kp unavailable', err); return []; }) : null,
     ]);
     if (token !== state.token) return; // a newer request won
-    Object.assign(state, { city, raw: data, rawEns: ens, cmp, station, loadedAt: new Date() });
+    // long-term scores need the city's UTC offset for the time-of-day bands
+    if (station?.merged?.days >= LONG_MIN_DAYS) {
+      station.long = scoreModels(station.merged.obs, station.merged.atStation, nowUtcKey(), { offsetSec: data.utcOffset });
+      station.longDays = station.merged.days;
+    }
+    Object.assign(state, { city, raw: data, rawEns: ens, cmp, station, kp, loadedAt: new Date() });
     applyCorrection();
     setStatus(ens ? '' : 'Tendance d\'ensemble indisponible pour le moment : la zone d\'incertitude à 15 jours est masquée.', ens ? 'info' : 'warn');
     renderAll();

@@ -13,4 +13,9 @@ Static weather site (GitHub Pages). No build, no dependencies: plain HTML, CSS a
 - `stations.js`: station lookup, observations (Météo-France via data.gouv.fr tabular API, IMO api.vedur.is),
   model scores at the station and the temperature correction applied in `app.js` (`applyCorrection`).
   Observation times are UTC; forecast times are local.
+- `history.js` + `scripts/update-history.mjs` (GitHub Action `history.yml`, daily): 35 days of measured and
+  model temperatures at each pinned station in `data/history/` (UTC arrays). Used for the 30-day model ranking
+  and the time-of-day correction (`correctionAt` in `stations.js`). The script imports the site modules: keep
+  them free of DOM access at import time.
+- `extras.js`: snow section (elevation ≥ 800 m or snow forecast) and northern lights (lat ≥ 60°, NOAA SWPC Kp).
 - Run locally with `python -m http.server 8000`.

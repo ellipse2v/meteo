@@ -5,6 +5,7 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call: # after the daily history update (a push by the workflow token starts no workflow)
 
 permissions:
   contents: read
@@ -23,11 +24,14 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }} # branch tip: includes the history commit when called from history.yml
       - uses: actions/configure-pages@v5
       - name: Collect site files
         run: |
           mkdir -p _site
           cp -r index.html cities.json assets .nojekyll _site/
+          if [ -d data ]; then cp -r data _site/; fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

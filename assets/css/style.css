@@ -171,6 +171,14 @@ main { max-width: 1180px; margin: 0 auto; padding: 18px 16px 8px; display: grid;
   border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
 .day h3 { font-size: 15px; }
 .day .t-range { display: flex; gap: 10px; }
+/* snow and northern lights reuse the 5-day cards */
+.snow-cm { font-size: 22px; font-weight: 800; color: var(--cold); margin: 6px 0 2px; }
+.aurora-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.aurora-level { margin: 8px 0 4px; padding: 2px 12px; border-radius: 999px; font-weight: 700; font-size: 14px; }
+.aurora-good { background: #1f9d55; color: #fff; }
+.aurora-mid { background: #8fd19e; color: #0b3d1e; }
+.aurora-low { background: var(--surface); color: var(--ink-2); border: 1px solid var(--line); }
+.aurora-none { color: var(--ink-3); }
 .tag { margin-top: 4px; font-size: 10.5px; font-weight: 600; color: var(--ink-2); background: var(--accent-soft); padding: 1px 7px; border-radius: 999px; }
 
 /* ---------- charts ---------- */

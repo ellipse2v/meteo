@@ -1,0 +1,45 @@
+name: Station history
+
+# Once a day: append the last days of measurements and model temperatures at each reference
+# station to data/history/, commit, then redeploy the site.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Days to fetch (31 to fill a new history)
+        default: '4'
+
+concurrency:
+  group: history
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Update data/history
+        run: node scripts/update-history.mjs "${{ inputs.days || '4' }}"
+      - name: Commit
+        run: |
+          git add data/history
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Station history $(date -u +%F)"
+          git push
+
+  deploy:
+    needs: update
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

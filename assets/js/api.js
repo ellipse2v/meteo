@@ -11,14 +11,14 @@ const ENSEMBLE_URL = 'https://ensemble-api.open-meteo.com/v1/ensemble';
 const HOURLY = [
   'temperature_2m', 'apparent_temperature', 'relative_humidity_2m', 'precipitation',
   'precipitation_probability', 'weather_code', 'cloud_cover', 'wind_speed_10m',
-  'wind_direction_10m', 'wind_gusts_10m', 'is_day',
+  'wind_direction_10m', 'wind_gusts_10m', 'is_day', 'snowfall', 'freezing_level_height',
 ];
 
 const DAILY = [
   'weather_code', 'temperature_2m_max', 'temperature_2m_min', 'apparent_temperature_max',
   'apparent_temperature_min', 'precipitation_sum', 'precipitation_probability_max',
   'precipitation_hours', 'wind_speed_10m_max', 'wind_gusts_10m_max',
-  'wind_direction_10m_dominant', 'sunrise', 'sunset', 'uv_index_max',
+  'wind_direction_10m_dominant', 'sunrise', 'sunset', 'uv_index_max', 'snowfall_sum',
 ];
 
 function query(params) {

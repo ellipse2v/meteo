@@ -96,9 +96,15 @@ async function mfNearest(city) {
 }
 
 async function mfObservations(station, hours) {
-  const rows = await mfRows(mfDepartement(station.id), {
-    NUM_POSTE__exact: station.id, AAAAMMJJHH__sort: 'desc', page_size: Math.min(200, hours),
-  });
+  // the API returns at most 200 rows per page
+  const rows = [];
+  for (let page = 1; rows.length < hours; page++) {
+    const part = await mfRows(mfDepartement(station.id), {
+      NUM_POSTE__exact: station.id, AAAAMMJJHH__sort: 'desc', page_size: Math.min(200, hours), page,
+    });
+    rows.push(...part);
+    if (part.length < Math.min(200, hours)) break;
+  }
   const first = rows[0];
   if (first && station.lat == null) Object.assign(station, { name: first.NOM_USUEL, lat: first.LAT, lon: first.LON, elevation: first.ALTI });
   return rows.map((r) => {
@@ -193,18 +199,31 @@ export async function fetchModelsAtStation(station, modelIds, pastDays = 3) {
   return { time: raw.hourly.time, series };
 }
 
+// Local time of day bands used to refine the correction with a long history.
+export const BANDS = [
+  { name: 'nuit', from: 0, to: 5 }, { name: 'matin', from: 6, to: 11 },
+  { name: 'après-midi', from: 12, to: 17 }, { name: 'soir', from: 18, to: 23 },
+];
+const bandOf = (hour) => Math.floor(hour / 6);
+
 // Mean error (bias) and mean absolute error of each model against the measurements.
 // Only hours with both values count; at least 12 hours are needed for a score.
-export function scoreModels(obs, atStation, nowUtc) {
+// With `offsetSec` (UTC offset of the city), the bias is also given per band of local hours.
+export function scoreModels(obs, atStation, nowUtc, { offsetSec = null } = {}) {
   const measured = new Map(obs.filter((o) => o.t != null && o.time <= nowUtc).map((o) => [o.time, o.t]));
   const scores = {};
   for (const [m, values] of Object.entries(atStation.series)) {
     let n = 0, sum = 0, abs = 0;
+    const bands = BANDS.map(() => ({ n: 0, sum: 0 }));
     atStation.time.forEach((t, i) => {
       const o = measured.get(t);
       if (o == null || values[i] == null) return;
       const e = values[i] - o;
       n++; sum += e; abs += Math.abs(e);
+      if (offsetSec != null) {
+        const b = bands[bandOf(((+t.slice(11, 13) + Math.round(offsetSec / 3600)) % 24 + 24) % 24)];
+        b.n++; b.sum += e;
+      }
     });
     if (n >= 12) {
       const bias = sum / n;
@@ -215,6 +234,7 @@ export function scoreModels(obs, atStation, nowUtc) {
         if (o != null && values[i] != null) absCorr += Math.abs(values[i] - bias - o);
       });
       scores[m] = { n, bias, mae: abs / n, maeCorrected: absCorr / n };
+      if (offsetSec != null) scores[m].bands = bands.map((b) => ({ n: b.n, bias: b.n ? b.sum / b.n : null }));
     }
   }
   return scores;
@@ -231,3 +251,15 @@ export function correctionFor(scores, model) {
   return Math.max(-5, Math.min(5, s.bias));
 }
 
+// Correction at a local hour. The recent bias (last 3 days) follows the weather of the moment;
+// with a long history (`long`, scores over 30 days with bands), the model's usual error at that
+// time of day compared with its daily mean is added, e.g. a model too cold at night and too warm
+// in the afternoon. Capped at ±5 °C like the plain correction.
+export function correctionAt(scores, long, model, hour) {
+  const recent = scores?.[model];
+  const l = long?.[model];
+  let c = recent ? recent.bias : l ? l.bias : 0;
+  const band = l?.bands?.[bandOf(hour)];
+  if (l && l.n >= 168 && band?.n >= 30) c += band.bias - l.bias;
+  return Math.max(-5, Math.min(5, c));
+}
