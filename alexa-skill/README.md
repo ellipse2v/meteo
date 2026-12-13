@@ -1,7 +1,7 @@
 # Alexa skill « Ma météo »
 
 A private Alexa skill that reads the forecast of one city of the site aloud and shows a card on Echo Show
-(now, the next 8 hours, the next 5 days).
+(now, the next 8 hours, the next 5 days). The spoken bulletin leaves out the model and the correction, to stay short.
 
 - « Alexa, ouvre ma météo »: the rest of today (tomorrow after 18 h).
 - « Alexa, demande à ma météo pour demain »: tomorrow.
@@ -11,8 +11,7 @@ merges the two models, corrects the temperatures with the reference station of t
 the correction with the 30-day history that the site publishes in `data/history/`. Nothing runs at home: the skill
 only reads the public site (`cities.json`, `data/history/`) and the public APIs (Open-Meteo, data.gouv.fr, IMO).
 
-Alexa waits 8 seconds at most. If the station is slow to answer, the skill reads the raw forecast that time
-(no "corrigé de …" at the end) and keeps the station for the next hour.
+Alexa waits 8 seconds at most. If the station is slow to answer, the skill reads the raw forecast that time and keeps the station for the next hour.
 
 ## Configuration
 

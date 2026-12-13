@@ -2,8 +2,6 @@
 // The French bulletin follows the one of the Jeedom plugin meteoville (ellipse2v/jeedom-meteo).
 
 import { codeLabel, cardinal } from './site/weather.js';
-import { modelName } from './site/models.js';
-import { correctionAt } from './site/stations.js';
 import { reliability } from './site/forecast.js';
 
 export const MAX_MEASURE_AGE = 3; // hours: older measurements are not read as "now"
@@ -34,7 +32,6 @@ export function fmtNum(v, dec = 1) {
   const s = (Math.round(v * 10 ** dec) / 10 ** dec).toString().replace('.', ',');
   return s === '-0' ? '0' : s;
 }
-const fmtSigned = (v) => (v >= 0 ? '+' : '−') + fmtNum(Math.abs(v));
 const ucfirst = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const dayDate = (date) => new Date(Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10), 12));
 export const nextDay = (date) => new Date(dayDate(date).getTime() + 86400000).toISOString().slice(0, 10);
@@ -214,16 +211,6 @@ export function bulletin(ctx, which, nowKey) {
     if (extra.length) lines.push(ucfirst(extra.join(', ')));
   }
 
-  const model = dayStats(data, days[0][0])?.model;
-  let foot = `Modèle : ${modelName(model || ctx.city.models.shortRange)}`;
-  if (data.corrected && station?.scores && model && station.scores[model]) {
-    const c = correctionAt(station.scores, station.long, model, 15);
-    foot += Math.abs(c) < 0.05
-      ? `, sans écart à corriger à la station ${station.station.name}`
-      : `, corrigé de ${fmtSigned(-c)} °C avec la station ${station.station.name}`;
-    if (station.longDays) foot += ` (${station.longDays} jours d'historique)`;
-  }
-  lines.push(`${foot}.`);
   return lines.join('\n');
 }
 
