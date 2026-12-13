@@ -25,12 +25,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }} # branch tip: includes the history commit when called from history.yml
       - uses: actions/configure-pages@v5
       - name: Collect site files
         run: |
           mkdir -p _site
           cp -r index.html cities.json assets .nojekyll _site/
+          # the daily history lives on the branch `history` (main is protected); main's copy is the fallback
+          if git fetch -q --depth 1 origin history; then git checkout FETCH_HEAD -- data/history; fi
           if [ -d data ]; then cp -r data _site/; fi
       - uses: actions/upload-pages-artifact@v3
         with:

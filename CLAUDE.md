@@ -14,7 +14,8 @@ Static weather site (GitHub Pages). No build, no dependencies: plain HTML, CSS a
   model scores at the station and the temperature correction applied in `app.js` (`applyCorrection`).
   Observation times are UTC; forecast times are local.
 - `history.js` + `scripts/update-history.mjs` (GitHub Action `history.yml`, daily): 35 days of measured and
-  model temperatures at each pinned station in `data/history/` (UTC arrays). Used for the 30-day model ranking
+  model temperatures at each pinned station in `data/history/` (UTC arrays), committed to the branch `history`
+  (main is protected) and merged into the site by `pages.yml`. Used for the 30-day model ranking
   and the time-of-day correction (`correctionAt` in `stations.js`). The script imports the site modules: keep
   them free of DOM access at import time.
 - `extras.js`: snow section (elevation ≥ 800 m or snow forecast) and northern lights (lat ≥ 60°, NOAA SWPC Kp).
