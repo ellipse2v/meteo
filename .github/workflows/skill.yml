@@ -84,7 +84,8 @@ jobs:
             token_type: "bearer", expires_in: 3600, expires_at: "2000-01-01T00:00:00.000Z"}}}}' > ~/.ask/cli_config
           chmod 600 ~/.ask/cli_config
           unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
-          jq --arg arn "$LAMBDA_ARN" '.manifest.apis.custom.endpoint = {uri: $arn}' \
+          # the API takes {"manifest": …} only (no manifestVersion, unlike the skill package file)
+          jq --arg arn "$LAMBDA_ARN" '{manifest: (.manifest | .apis.custom.endpoint = {uri: $arn})}' \
             alexa-skill/skill-package/skill.json > manifest.json
           echo "::add-mask::$ASK_REFRESH_TOKEN"
           # On failure, show Amazon's explanation: only response bodies, never headers or tokens.
