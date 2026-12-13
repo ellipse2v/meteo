@@ -36,7 +36,6 @@ jobs:
     env:
       ASK_REFRESH_TOKEN: ${{ secrets.ASK_REFRESH_TOKEN }}
       SKILL_ID: ${{ secrets.ASK_SKILL_ID }}
-      PROFILE: __ENVIRONMENT_ASK_PROFILE__
     steps:
       - name: Check secrets
         id: secrets
@@ -58,8 +57,14 @@ jobs:
         run: |
           set -euo pipefail
           npm install -g --no-audit --no-fund ask-cli@2 >/dev/null
-          url=$(ask smapi get-alexa-hosted-skill-metadata -s "$SKILL_ID" -p "$PROFILE" | jq -r '.alexaHosted.repository.url')
-          creds=$(ask smapi generate-credentials-for-alexa-hosted-skill -s "$SKILL_ID" --repository-url "$url" --repository-type GIT -p "$PROFILE")
+          # ask-cli reads its profile from ~/.ask/cli_config (its env-variable profile also wants AWS keys):
+          # an expired access token makes it fetch a new one with the refresh token.
+          mkdir -p ~/.ask
+          jq -n --arg t "$ASK_REFRESH_TOKEN" '{profiles: {default: {token: {access_token: "", refresh_token: $t,
+            token_type: "bearer", expires_in: 3600, expires_at: "2000-01-01T00:00:00.000Z"}}}}' > ~/.ask/cli_config
+          chmod 600 ~/.ask/cli_config
+          url=$(ask smapi get-alexa-hosted-skill-metadata -s "$SKILL_ID" | jq -r '.alexaHosted.repository.url')
+          creds=$(ask smapi generate-credentials-for-alexa-hosted-skill -s "$SKILL_ID" --repository-url "$url" --repository-type GIT)
           user=$(jq -r '.repositoryCredentials.username' <<<"$creds")
           pass=$(jq -r '.repositoryCredentials.password' <<<"$creds")
           echo "::add-mask::$pass"
