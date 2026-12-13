@@ -19,23 +19,37 @@ Alexa waits 8 seconds at most. If the station is slow to answer, the skill reads
 
 ## First deployment (once)
 
-1. On [developer.amazon.com/alexa/console/ask](https://developer.amazon.com/alexa/console/ask), sign in with the
-   Amazon account of your Echo devices and click **Create Skill**: name `Ma météo`, language **French (FR)**,
-   type **Other → Custom**, hosting **Alexa-hosted (Node.js)**, region **EU (Ireland)**, template
-   **Start from scratch**. Wait for the creation to finish, then copy the **skill ID** (`amzn1.ask.skill.…`,
-   shown under the skill name in the console list, *Copy Skill ID*).
-2. On a computer with Node.js: `npx ask-cli configure --no-browser`, open the URL it prints, sign in with the same
-   Amazon account, paste the code back, and answer **No** to linking an AWS account. Then
+Amazon no longer creates Alexa-hosted skills (since 2026-12-08): the code runs in an AWS Lambda function of your
+own AWS account (the free tier covers this use).
+
+1. **Skill**: on [developer.amazon.com/alexa/console/ask](https://developer.amazon.com/alexa/console/ask), sign in
+   with the Amazon account of your Echo devices, **Create Skill**: name `Ma météo`, language **French (FR)**, type
+   **Custom**, hosting **Provision your own**, template **Start from scratch**. Copy its **skill ID**
+   (`amzn1.ask.skill.…`).
+2. **Lambda function**: in the [AWS console](https://console.aws.amazon.com/lambda), region **eu-west-1 (Ireland)**
+   (the region Alexa calls for Europe), **Create function**: name `ma-meteo`, runtime **Node.js 22.x**, default
+   execution role. Then:
+   - **Configuration → General configuration**: timeout **10 s**, memory **256 MB**.
+   - **Add trigger → Alexa** (Alexa Skills Kit), skill ID verification on, paste the skill ID.
+   - Copy the function **ARN** (`arn:aws:lambda:eu-west-1:…:function:ma-meteo`).
+3. **AWS access key for GitHub**: in IAM, create a user `github-ma-meteo` with no console access and this inline
+   policy (your ARN in `Resource`), then **Security credentials → Create access key** (use case: *Third-party service*):
+
+   ```json
+   { "Version": "2012-10-17", "Statement": [{ "Effect": "Allow",
+     "Action": ["lambda:UpdateFunctionCode", "lambda:GetFunctionConfiguration", "lambda:GetFunction"],
+     "Resource": "arn:aws:lambda:eu-west-1:ACCOUNT:function:ma-meteo" }] }
+   ```
+4. **Amazon developer token**: on a computer with Node.js, `npx ask-cli configure --no-browser`, open the URL it
+   prints, sign in with the account of step 1, paste the code back, answer **No** to linking an AWS account. Then
    `grep -o '"refresh_token": *"[^"]*"' ~/.ask/cli_config` shows the refresh token (`Atzr|…`).
-3. In the GitHub repository: **Settings → Secrets and variables → Actions → New repository secret**:
-   `ASK_SKILL_ID` = the skill ID, `ASK_REFRESH_TOKEN` = the refresh token. The token gives access to your Alexa
-   developer account: keep it only there.
-4. **Actions → Alexa skill → Run workflow** (branch main). The `deploy` job pushes the code, the interaction model
-   and the APL interface to the skill; Amazon builds it in a few minutes.
-5. In the console, **Test** tab: choose **Development** and type « ouvre ma météo ».
+5. **GitHub secrets** (Settings → Secrets and variables → Actions → *Repository secrets*): `ASK_SKILL_ID`,
+   `ASK_REFRESH_TOKEN`, `AWS_LAMBDA_ARN`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`. Keep these values only there.
+6. **Actions → Alexa skill → Run workflow** (branch main). The `deploy` job uploads the code to the function, then
+   sends the manifest (endpoint = the function, APL interface) and the interaction model to the skill.
+7. In the Alexa console, wait for the build to finish, then **Test** tab: **Development**, type « ouvre ma météo ».
 
 After that, every change merged in main under `alexa-skill/` or `assets/js/` is deployed by the same workflow.
-Edits made in the console's Code tab are overwritten by the next deployment.
 
 The skill stays in development: it is not published and only works on the Echo devices of the account that
 created it. To show it every morning on an Echo Show, create an Alexa routine whose action is

@@ -1,4 +1,4 @@
-// Copies the site modules used by the skill into lambda/site/: the Alexa-hosted skill only deploys
+// Copies the site modules used by the skill into lambda/site/: the deployed skill only holds
 // the lambda folder. Run after changing assets/js: node alexa-skill/sync-site.mjs
 // (a test of the skill fails while the copies differ from the site).
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';

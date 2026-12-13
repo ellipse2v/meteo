@@ -25,9 +25,10 @@ jobs:
       - name: Live run (Open-Meteo, Météo-France station, published history)
         run: node live.mjs
 
-  # Pushes the skill to its Alexa-hosted Git repository: a push to master deploys the code, the
-  # interaction model and the manifest (development stage). Needs the repository secrets
-  # ASK_REFRESH_TOKEN (npx ask-cli util generate-lwa-tokens) and ASK_SKILL_ID; skipped without them.
+  # Deploys the skill (Amazon no longer offers Alexa-hosted skills for new skills since 2026-12-08):
+  # code to the AWS Lambda function, then manifest (endpoint = that function) and interaction model
+  # to the skill, development stage. Needs the repository secrets ASK_REFRESH_TOKEN, ASK_SKILL_ID,
+  # AWS_LAMBDA_ARN, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY; skipped without them.
   deploy:
     needs: test
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -36,55 +37,56 @@ jobs:
     env:
       ASK_REFRESH_TOKEN: ${{ secrets.ASK_REFRESH_TOKEN }}
       SKILL_ID: ${{ secrets.ASK_SKILL_ID }}
+      LAMBDA_ARN: ${{ secrets.AWS_LAMBDA_ARN }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
     steps:
       - name: Check secrets
         id: secrets
         run: |
-          if [ -z "$ASK_REFRESH_TOKEN" ] || [ -z "$SKILL_ID" ]; then
-            echo "::notice::ASK_REFRESH_TOKEN or ASK_SKILL_ID missing: skill not deployed"
-            echo "ok=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "ok=true" >> "$GITHUB_OUTPUT"
-          fi
+          for v in ASK_REFRESH_TOKEN SKILL_ID LAMBDA_ARN AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+            if [ -z "${!v}" ]; then
+              echo "::notice::$v missing: skill not deployed"
+              echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+          done
+          echo "ok=true" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         if: steps.secrets.outputs.ok == 'true'
       - uses: actions/setup-node@v4
         if: steps.secrets.outputs.ok == 'true'
         with:
           node-version: 22
-      - name: Push to the Alexa-hosted repository
+      - name: Code to AWS Lambda
+        if: steps.secrets.outputs.ok == 'true'
+        run: |
+          set -euo pipefail
+          export AWS_DEFAULT_REGION=$(cut -d: -f4 <<<"$LAMBDA_ARN")
+          rm -rf build && mkdir build
+          cd alexa-skill/lambda
+          cp -r apl site *.js *.mjs package.json ../../build/
+          rm -f ../../build/live.mjs
+          cd ../../build
+          npm install --omit=dev --no-audit --no-fund >/dev/null
+          zip -qr ../skill.zip .
+          cd ..
+          aws lambda update-function-code --function-name "$LAMBDA_ARN" --zip-file fileb://skill.zip --query 'LastModified' --output text
+          aws lambda wait function-updated --function-name "$LAMBDA_ARN"
+      - name: Manifest and interaction model to the skill
         if: steps.secrets.outputs.ok == 'true'
         run: |
           set -euo pipefail
           npm install -g --no-audit --no-fund ask-cli@2 >/dev/null
-          # ask-cli reads its profile from ~/.ask/cli_config (its env-variable profile also wants AWS keys):
-          # an expired access token makes it fetch a new one with the refresh token.
+          # ask-cli reads its profile from ~/.ask/cli_config (its env-variable profile also wants AWS keys
+          # for ASK): an expired access token makes it fetch a new one with the refresh token.
           mkdir -p ~/.ask
           jq -n --arg t "$ASK_REFRESH_TOKEN" '{profiles: {default: {token: {access_token: "", refresh_token: $t,
             token_type: "bearer", expires_in: 3600, expires_at: "2000-01-01T00:00:00.000Z"}}}}' > ~/.ask/cli_config
           chmod 600 ~/.ask/cli_config
-          url=$(ask smapi get-alexa-hosted-skill-metadata -s "$SKILL_ID" | jq -r '.alexaHosted.repository.url')
-          creds=$(ask smapi generate-credentials-for-alexa-hosted-skill -s "$SKILL_ID" --repository-url "$url" --repository-type GIT)
-          user=$(jq -r '.repositoryCredentials.username' <<<"$creds")
-          pass=$(jq -r '.repositoryCredentials.password' <<<"$creds")
-          echo "::add-mask::$pass"
-          auth="https://$(jq -rn --arg v "$user" '$v|@uri'):$(jq -rn --arg v "$pass" '$v|@uri')@${url#https://}"
-          git clone -q --branch master "$auth" hosted
-          # code and interaction model replaced; manifest merged (keeps what Amazon manages, e.g. the endpoint)
-          rm -rf hosted/lambda hosted/skill-package/interactionModels
-          cp -r alexa-skill/lambda hosted/lambda
-          rm -rf hosted/lambda/node_modules hosted/lambda/test hosted/lambda/live.mjs
-          cp -r alexa-skill/skill-package/interactionModels hosted/skill-package/interactionModels
-          jq -s '.[0] * {manifest: {publishingInformation: .[1].manifest.publishingInformation,
-                 apis: {custom: (.[0].manifest.apis.custom + {interfaces: .[1].manifest.apis.custom.interfaces})}}}' \
-            hosted/skill-package/skill.json alexa-skill/skill-package/skill.json > skill.json
-          mv skill.json hosted/skill-package/skill.json
-          cd hosted
-          git add -A
-          if git diff --cached --quiet; then echo "Nothing to deploy"; exit 0; fi
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -qm "Deploy ${GITHUB_SHA::7} from ${GITHUB_REPOSITORY}"
-          git push -q origin HEAD:master
-          # keep the console's Code tab (branch dev) in step
-          git push -q --force origin HEAD:dev
-          echo "Deployed ${GITHUB_SHA::7}"
+          unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
+          jq --arg arn "$LAMBDA_ARN" '.manifest.apis.custom.endpoint = {uri: $arn}' \
+            alexa-skill/skill-package/skill.json > manifest.json
+          ask smapi update-skill-manifest -s "$SKILL_ID" -g development --manifest "file:manifest.json"
+          ask smapi set-interaction-model -s "$SKILL_ID" -g development -l fr-FR \
+            --interaction-model "file:alexa-skill/skill-package/interactionModels/custom/fr-FR.json"
+          echo "Deployed ${GITHUB_SHA::7}: the skill builds in a few minutes (console, Build tab)."
