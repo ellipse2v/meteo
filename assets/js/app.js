@@ -5,9 +5,9 @@ import { fetchForecast, fetchEnsemble, fetchComparison } from './api.js';
 import { MODELS, AUTO, modelInfo, modelName } from './models.js';
 import { renderChart } from './charts.js';
 import {
-  PROVIDERS, BANDS, cityStations, fetchObservations, fetchModelsAtStation, scoreModels, correctionAt,
+  PROVIDERS, BANDS,
 } from './stations.js';
-import { fetchHistory, mergeHistory } from './history.js';
+import { loadStation, addLongScores, correctForecast, reliability } from './forecast.js';
 import {
   snowDays, showSnow, snowHtml, AURORA_MIN_LAT, fetchKp, auroraNights, auroraHtml,
 } from './extras.js';
@@ -69,54 +69,13 @@ function utcToLocal(key, offsetSec) {
   const t = Date.UTC(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10), +key.slice(11, 13)) + offsetSec * 1000;
   return new Date(t).toISOString().slice(0, 13) + ':00';
 }
-const nowUtcKey = () => new Date().toISOString().slice(0, 13) + ':00';
 
 // ---------- station correction ----------
-const LONG_MIN_DAYS = 7; // history needed before ranking the models over the long run
-// Subtract each model's mean temperature error at the station from the forecast. The model of each
-// value is known (`source`), so a day from AROME gets AROME's correction and a later day from the
-// fallback gets the fallback's.
-// With a 30-day history the correction also depends on the time of day (see correctionAt):
-// daily maxima take the afternoon correction, minima the night one.
-const MAX_HOUR = 15, MIN_HOUR = 5;
+// The computation lives in forecast.js (shared with the Alexa skill); the page only keeps the toggle.
 function applyCorrection() {
-  const raw = state.raw;
-  const scores = state.correct ? state.station?.scores : null;
-  const long = state.station?.long;
-  if (!raw || !scores) { state.data = raw; state.ens = state.rawEns; return; }
-  const fb = state.city.models.fallback;
-  const fix = (values, source, hourOf) => values.map((v, i) => (v == null ? v : v - correctionAt(scores, long, source[i] ?? fb, hourOf(i))));
-  const h = { ...raw.hourly }, d = { ...raw.daily };
-  const hourOf = (i) => +raw.hourly.time[i].slice(11, 13);
-  for (const v of ['temperature_2m', 'apparent_temperature']) h[v] = fix(raw.hourly[v], raw.hourly.source, hourOf);
-  for (const v of ['temperature_2m_max', 'apparent_temperature_max']) d[v] = fix(raw.daily[v], raw.daily.source, () => MAX_HOUR);
-  for (const v of ['temperature_2m_min', 'apparent_temperature_min']) d[v] = fix(raw.daily[v], raw.daily.source, () => MIN_HOUR);
-  state.data = { ...raw, hourly: h, daily: d, corrected: true };
-  const em = state.city.models.ensemble;
-  const cMax = correctionAt(scores, long, em, MAX_HOUR), cMin = correctionAt(scores, long, em, MIN_HOUR);
-  const shift = (q, c) => ({ p10: q.p10 - c, p50: q.p50 - c, p90: q.p90 - c });
-  state.ens = state.rawEns?.map((e) => ({ ...e, tmax: shift(e.tmax, cMax), tmin: shift(e.tmin, cMin) })) ?? null;
-}
-
-// Stations of the city, measurements and model scores; the first station with enough data wins.
-async function loadStation(city) {
-  const stations = await cityStations(city);
-  const ids = [...new Set([...MODELS.map((m) => m.id), 'best_match', city.models.shortRange, city.models.fallback, city.models.ensemble])];
-  for (const station of stations) {
-    try {
-      const obs = await fetchObservations(station, 96);
-      if (obs.filter((o) => o.t != null).length < 12) continue;
-      const atStation = await fetchModelsAtStation(station, ids, 3);
-      const scores = scoreModels(obs, atStation, nowUtcKey());
-      // 30 days kept by the daily GitHub Action, completed with the live data
-      const history = await fetchHistory(city.id); // ignored if it is about another station
-      const merged = history ? mergeHistory(history, obs, atStation, station) : null;
-      return { station, obs, scores, merged, others: stations.filter((s) => s !== station) };
-    } catch (err) {
-      console.warn('Station unavailable', station, err);
-    }
-  }
-  return { station: null, stations };
+  const { data, ens } = correctForecast(state.raw, state.rawEns, state.city, state.correct ? state.station : null);
+  state.data = data;
+  state.ens = ens;
 }
 
 // A measurement older than this is not shown: Météo-France on data.gouv.fr is 6 to 30 h late,
@@ -410,13 +369,6 @@ function renderChart5() {
 }
 
 // ---------- 15 days ----------
-function reliability(e) {
-  if (!e) return null;
-  const spread = e.tmax.p90 - e.tmax.p10;
-  if (spread < 3) return ['Bonne', 'good'];
-  if (spread < 6) return ['Moyenne', 'mid'];
-  return ['Faible', 'low'];
-}
 
 function renderChart15() {
   const d = state.data.daily;
@@ -593,10 +545,7 @@ async function load(city, { quiet = false } = {}) {
     ]);
     if (token !== state.token) return; // a newer request won
     // long-term scores need the city's UTC offset for the time-of-day bands
-    if (station?.merged?.days >= LONG_MIN_DAYS) {
-      station.long = scoreModels(station.merged.obs, station.merged.atStation, nowUtcKey(), { offsetSec: data.utcOffset });
-      station.longDays = station.merged.days;
-    }
+    addLongScores(station, data.utcOffset);
     Object.assign(state, { city, raw: data, rawEns: ens, cmp, station, kp, loadedAt: new Date() });
     applyCorrection();
     setStatus(ens ? '' : 'Tendance d\'ensemble indisponible pour le moment : la zone d\'incertitude à 15 jours est masquée.', ens ? 'info' : 'warn');

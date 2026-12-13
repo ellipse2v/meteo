@@ -40,9 +40,10 @@ export function fromHistoryMaps(maps, from, to) {
   return { start: from, obs: series(maps.obs), models };
 }
 
-export async function fetchHistory(cityId) {
+// `base`: '' on the page (relative URL), the site URL elsewhere (e.g. 'https://…/meteo/').
+export async function fetchHistory(cityId, base = '') {
   try {
-    const res = await fetch(`data/history/${encodeURIComponent(cityId)}.json`, { cache: 'no-cache' });
+    const res = await fetch(`${base}data/history/${encodeURIComponent(cityId)}.json`, { cache: 'no-cache' });
     return res.ok ? await res.json() : null;
   } catch {
     return null;

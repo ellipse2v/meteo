@@ -56,6 +56,12 @@ To fill a new history at once, run the Action by hand (*Actions → Station hist
 
 For each value, the page uses `models.shortRange` (default `meteofrance_seamless`: AROME HD, AROME and ARPEGE, about 4 days) and fills what it lacks from `models.fallback` (default `best_match`): later days, and variables such as the rain probability that Météo-France does not provide. Each day card says which model it comes from. The 15-day spread uses `models.ensemble` (default `ecmwf_ifs025`).
 
+## Alexa skill
+
+`alexa-skill/` holds a private Alexa skill, « Ma météo », that reads the forecast of one city aloud and shows it on
+Echo Show, computed with the same modules and the same station correction as the page. See
+[alexa-skill/README.md](alexa-skill/README.md).
+
 ## Run locally
 
 The page loads `cities.json` with `fetch`, so it needs a web server (opening `index.html` from disk does not work):

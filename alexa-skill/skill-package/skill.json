@@ -1,0 +1,47 @@
+{
+  "manifest": {
+    "publishingInformation": {
+      "locales": {
+        "fr-FR": {
+          "name": "Ma météo",
+          "summary": "La météo de votre ville, calculée comme le site ellipse2v.github.io/meteo.",
+          "description": "Skill privée : prévision Open-Meteo corrigée avec la station Météo-France la plus proche (30 jours d'écarts par modèle), lue à voix haute et affichée sur les Echo à écran.",
+          "examplePhrases": [
+            "Alexa, ouvre ma météo",
+            "Alexa, demande à ma météo pour demain"
+          ],
+          "keywords": [
+            "météo",
+            "prévision"
+          ]
+        }
+      },
+      "isAvailableWorldwide": false,
+      "distributionCountries": [
+        "FR"
+      ],
+      "category": "WEATHER",
+      "testingInstructions": "Private skill, development stage only."
+    },
+    "apis": {
+      "custom": {
+        "interfaces": [
+          {
+            "type": "ALEXA_PRESENTATION_APL"
+          }
+        ]
+      }
+    },
+    "privacyAndCompliance": {
+      "allowsPurchases": false,
+      "usesPersonalInfo": false,
+      "isChildDirected": false,
+      "isExportCompliant": true,
+      "containsAds": false,
+      "locales": {
+        "fr-FR": {}
+      }
+    }
+  },
+  "manifestVersion": "1.0"
+}
