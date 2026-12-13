@@ -1,0 +1,17 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "ma météo",
+      "intents": [
+        { "name": "TodayIntent", "samples": ["aujourd'hui", "la météo", "la météo du jour", "la météo d'aujourd'hui", "quel temps fait-il", "quel temps il fait", "affiche la météo"] },
+        { "name": "TomorrowIntent", "samples": ["demain", "pour demain", "la météo de demain", "quel temps fera-t-il demain", "quel temps il fera demain", "et demain"] },
+        { "name": "AMAZON.HelpIntent", "samples": [] },
+        { "name": "AMAZON.CancelIntent", "samples": [] },
+        { "name": "AMAZON.StopIntent", "samples": [] },
+        { "name": "AMAZON.NavigateHomeIntent", "samples": [] },
+        { "name": "AMAZON.FallbackIntent", "samples": [] }
+      ],
+      "types": []
+    }
+  }
+}

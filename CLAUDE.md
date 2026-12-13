@@ -19,3 +19,8 @@ Static weather site (GitHub Pages). No build, no dependencies: plain HTML, CSS a
   them free of DOM access at import time.
 - `extras.js`: snow section (elevation ≥ 800 m or snow forecast) and northern lights (lat ≥ 60°, NOAA SWPC Kp).
 - Run locally with `python -m http.server 8000`.
+- `forecast.js`: station loading and temperature correction (`loadStation`, `addLongScores`, `correctForecast`),
+  shared by `app.js` and the Alexa skill.
+- `alexa-skill/`: Alexa skill « Ma météo » (Node, ask-sdk-core, APL card). It runs copies of the site modules in
+  `alexa-skill/lambda/site/`: after changing `assets/js/`, run `node alexa-skill/sync-site.mjs` (a test checks the
+  copies). Tests: `npm test` in `alexa-skill/lambda`.

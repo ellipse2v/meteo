@@ -1,0 +1,26 @@
+name: Alexa skill
+
+# Tests of the skill « Ma météo » and a live run against the real APIs.
+on:
+  push:
+    branches: [main]
+    paths: ['alexa-skill/**', 'assets/js/**', '.github/workflows/skill.yml']
+  pull_request:
+    paths: ['alexa-skill/**', 'assets/js/**', '.github/workflows/skill.yml']
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: alexa-skill/lambda
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - name: Live run (Open-Meteo, Météo-France station, published history)
+        run: node live.mjs
