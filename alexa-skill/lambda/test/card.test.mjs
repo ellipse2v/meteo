@@ -51,6 +51,9 @@ test('station correction: same computation as the site, read in the bulletin', a
   assert.match(text, /Aujourd'hui : Couvert, 1° \/ 7°/); // 2 - 1.5 and 8 - 1.5 rounded
   assert.match(text, /corrigé de −1,5 °C avec la station Saint-Maur\.$/);
   assert.match(text, /\nMatin : Couvert, 4° à 5°, sec, vent 15 km\/h\n/); // only what is left of the morning: 9h to 11h
+  const none = { ...station, scores: { meteofrance_seamless: { n: 60, bias: 0.02, mae: 1, maeCorrected: 1 } } };
+  assert.match(bulletin({ city, data: correctForecast(raw, null, city, none).data, ens: null, station: none }, 'today', '2026-12-13T09:00'),
+    /sans écart à corriger à la station Saint-Maur\.$/);
   const tomorrow = bulletin(ctx, 'tomorrow', '2026-12-13T09:00');
   assert.match(tomorrow, /Demain : Pluie, 1° \/ 7°, 3,6 mm \(70 %\), vent SO 15 km\/h/);
   assert.match(tomorrow, /Après-midi : Pluie/);
