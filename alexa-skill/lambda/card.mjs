@@ -218,7 +218,9 @@ export function bulletin(ctx, which, nowKey) {
   let foot = `Modèle : ${modelName(model || ctx.city.models.shortRange)}`;
   if (data.corrected && station?.scores && model && station.scores[model]) {
     const c = correctionAt(station.scores, station.long, model, 15);
-    foot += `, corrigé de ${fmtSigned(-c)} °C avec la station ${station.station.name}`;
+    foot += Math.abs(c) < 0.05
+      ? `, sans écart à corriger à la station ${station.station.name}`
+      : `, corrigé de ${fmtSigned(-c)} °C avec la station ${station.station.name}`;
     if (station.longDays) foot += ` (${station.longDays} jours d'historique)`;
   }
   lines.push(`${foot}.`);
