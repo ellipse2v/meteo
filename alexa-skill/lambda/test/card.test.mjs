@@ -49,11 +49,9 @@ test('station correction: same computation as the site, read in the bulletin', a
   assert.match(text, /^Météo Saint-Maur-des-Fossés, dimanche 13 décembre à 9h/);
   assert.match(text, /Mesuré à Saint-Maur : 4,1° à 9h/);
   assert.match(text, /Aujourd'hui : Couvert, 1° \/ 7°/); // 2 - 1.5 and 8 - 1.5 rounded
-  assert.match(text, /corrigé de −1,5 °C avec la station Saint-Maur\.$/);
+  assert.doesNotMatch(text, /Modèle|corrigé/); // too long to listen to
+  assert.match(text, /Coucher du soleil 16h54$/);
   assert.match(text, /\nMatin : Couvert, 4° à 5°, sec, vent 15 km\/h\n/); // only what is left of the morning: 9h to 11h
-  const none = { ...station, scores: { meteofrance_seamless: { n: 60, bias: 0.02, mae: 1, maeCorrected: 1 } } };
-  assert.match(bulletin({ city, data: correctForecast(raw, null, city, none).data, ens: null, station: none }, 'today', '2026-12-13T09:00'),
-    /sans écart à corriger à la station Saint-Maur\.$/);
   const tomorrow = bulletin(ctx, 'tomorrow', '2026-12-13T09:00');
   assert.match(tomorrow, /Demain : Pluie, 1° \/ 7°, 3,6 mm \(70 %\), vent SO 15 km\/h/);
   assert.match(tomorrow, /Après-midi : Pluie/);
@@ -70,6 +68,6 @@ test('Echo Show card data', async () => {
   assert.deepStrictEqual(d.days.map((x) => x.label), ["Aujourd'hui", 'Demain', 'Mar 15']);
   assert.strictEqual(d.days[1].rain, '3,6 mm');
   assert.strictEqual(d.now.wind, '15 km/h SO');
-  assert.match(d.speech.today, /Modèle : Météo-France AROME\/ARPEGE\.$/);
+  assert.match(d.speech.today, /Coucher du soleil 16h54$/);
   assert.doesNotMatch(d.speech.today, /\n/);
 });
