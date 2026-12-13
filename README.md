@@ -45,7 +45,7 @@ For each model, the page asks Open-Meteo for its temperature at the station's po
 
 ### 30-day history
 
-The GitHub Action `history.yml` runs every morning: `scripts/update-history.mjs` fetches the last days of measurements at the first station of each city (the one pinned in `cities.json`) and the temperature of every model there, and keeps 35 days in `data/history/<city>.json`. The Action commits the files and redeploys the site. The page then:
+The GitHub Action `history.yml` runs every morning: `scripts/update-history.mjs` fetches the last days of measurements at the first station of each city (the one pinned in `cities.json`) and the temperature of every model there, and keeps 35 days in `data/history/<city>.json`. The Action commits them to the branch `history` (so `main` can stay protected) and redeploys the site, whose build takes `data/history/` from that branch. The page then:
 
 - ranks the models by their mean error over the whole history (shown once there are 7 days);
 - refines the correction by time of day: the recent 3-day bias still sets the level, and the model's usual error at night, in the morning, afternoon and evening compared with its daily mean (over 7 days at least) is added. Daily maxima take the afternoon correction, minima the night one.

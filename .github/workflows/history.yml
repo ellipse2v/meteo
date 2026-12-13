@@ -1,7 +1,8 @@
 name: Station history
 
 # Once a day: append the last days of measurements and model temperatures at each reference
-# station to data/history/, commit, then redeploy the site.
+# station to data/history/, commit it to the branch `history` (main is protected), then redeploy
+# the site, whose build takes data/history/ from that branch.
 on:
   schedule:
     - cron: '17 6 * * *'
@@ -25,16 +26,29 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Latest history (branch history, else the copy in main)
+        run: |
+          if git fetch -q --depth 1 origin history; then git checkout FETCH_HEAD -- data/history; fi
       - name: Update data/history
         run: node scripts/update-history.mjs "${{ inputs.days || '4' }}"
-      - name: Commit
+      - name: Commit to the branch history
         run: |
-          git add data/history
-          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          cp -r data/history "$tmp/"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Station history $(date -u +%F)"
-          git push
+          if git fetch -q origin history; then
+            git checkout -qf -B history FETCH_HEAD
+          else
+            git checkout -q --orphan history
+            git rm -rqf .
+          fi
+          rm -rf data/history && mkdir -p data && cp -r "$tmp/history" data/
+          git add data/history
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git commit -qm "Station history $(date -u +%F)"
+          git push -q origin history
 
   deploy:
     needs: update
