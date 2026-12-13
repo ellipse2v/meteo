@@ -85,9 +85,12 @@ const ErrorHandler = {
     },
 };
 
-exports.handler = Alexa.SkillBuilders.custom()
+const skill = Alexa.SkillBuilders.custom()
     .addRequestHandlers(LaunchHandler, TodayHandler, TomorrowHandler, HelpHandler, StopHandler, SessionEndedHandler)
     .addErrorHandlers(ErrorHandler)
-    .lambda();
+    .create();
+
+// Async handler: the Node.js 24 Lambda runtime no longer accepts callback handlers (SkillBuilder.lambda()).
+exports.handler = async (event, context) => skill.invoke(event, context);
 
 exports._test = { datasource, supportsApl, answer, ssml };

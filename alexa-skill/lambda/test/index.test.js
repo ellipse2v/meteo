@@ -65,3 +65,13 @@ test('fetch shim: answers like fetch', async () => {
         assert.deepStrictEqual(await res.json(), { a: 1 });
     } finally { server.close(); }
 });
+
+test('Lambda handler is async and answers a LaunchRequest (Node.js 24 has no callback handlers)', async () => {
+    const { handler } = require('../index');
+    assert.strictEqual(handler.length <= 2, true);
+    const ev = { version: '1.0', session: { new: true, sessionId: 's', application: { applicationId: 'a' }, user: { userId: 'u' } },
+        context: { System: { application: { applicationId: 'a' }, user: { userId: 'u' }, device: { deviceId: 'd', supportedInterfaces: {} } } },
+        request: { type: 'SessionEndedRequest', requestId: 'r', timestamp: new Date().toISOString(), locale: 'fr-FR', reason: 'USER_INITIATED' } };
+    const out = await handler(ev, {});
+    assert.strictEqual(out.version, '1.0');
+});
