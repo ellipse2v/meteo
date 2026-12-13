@@ -27,7 +27,7 @@ own AWS account (the free tier covers this use).
    **Custom**, hosting **Provision your own**, template **Start from scratch**. Copy its **skill ID**
    (`amzn1.ask.skill.…`).
 2. **Lambda function**: in the [AWS console](https://console.aws.amazon.com/lambda), region **eu-west-1 (Ireland)**
-   (the region Alexa calls for Europe), **Create function**: name `ma-meteo`, runtime **Node.js 22.x**, default
+   (the region Alexa calls for Europe), **Create function**: name `ma-meteo`, runtime **Node.js 22.x or 24.x**, default
    execution role. Then:
    - **Configuration → General configuration**: timeout **10 s**, memory **256 MB**.
    - **Add trigger → Alexa** (Alexa Skills Kit), skill ID verification on, paste the skill ID.
