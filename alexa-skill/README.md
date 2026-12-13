@@ -24,8 +24,9 @@ Alexa waits 8 seconds at most. If the station is slow to answer, the skill reads
    type **Other → Custom**, hosting **Alexa-hosted (Node.js)**, region **EU (Ireland)**, template
    **Start from scratch**. Wait for the creation to finish, then copy the **skill ID** (`amzn1.ask.skill.…`,
    shown under the skill name in the console list, *Copy Skill ID*).
-2. On a computer with Node.js: `npx ask-cli util generate-lwa-tokens`, sign in with the same Amazon account in the
-   browser page that opens, and copy the `refresh_token` value it prints (`Atzr|…`).
+2. On a computer with Node.js: `npx ask-cli configure --no-browser`, open the URL it prints, sign in with the same
+   Amazon account, paste the code back, and answer **No** to linking an AWS account. Then
+   `grep -o '"refresh_token": *"[^"]*"' ~/.ask/cli_config` shows the refresh token (`Atzr|…`).
 3. In the GitHub repository: **Settings → Secrets and variables → Actions → New repository secret**:
    `ASK_SKILL_ID` = the skill ID, `ASK_REFRESH_TOKEN` = the refresh token. The token gives access to your Alexa
    developer account: keep it only there.
