@@ -86,7 +86,15 @@ jobs:
           unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
           jq --arg arn "$LAMBDA_ARN" '.manifest.apis.custom.endpoint = {uri: $arn}' \
             alexa-skill/skill-package/skill.json > manifest.json
-          ask smapi update-skill-manifest -s "$SKILL_ID" -g development --manifest "file:manifest.json"
-          ask smapi set-interaction-model -s "$SKILL_ID" -g development -l fr-FR \
+          echo "::add-mask::$ASK_REFRESH_TOKEN"
+          # On failure, show Amazon's explanation: only response bodies, never headers or tokens.
+          smapi() {
+            if ! ask smapi "$@"; then
+              ask smapi "$@" --debug 2>&1 | grep '^Response body' | grep -v -i 'token' || true
+              return 1
+            fi
+          }
+          smapi update-skill-manifest -s "$SKILL_ID" -g development --manifest "file:manifest.json"
+          smapi set-interaction-model -s "$SKILL_ID" -g development -l fr-FR \
             --interaction-model "file:alexa-skill/skill-package/interactionModels/custom/fr-FR.json"
           echo "Deployed ${GITHUB_SHA::7}: the skill builds in a few minutes (console, Build tab)."
