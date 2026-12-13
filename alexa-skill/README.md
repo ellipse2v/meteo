@@ -17,18 +17,24 @@ Alexa waits 8 seconds at most. If the station is slow to answer, the skill reads
 
 `lambda/config.js`: the site URL and the city id of `cities.json`. No secret.
 
-## Create the skill (once)
+## First deployment (once)
 
 1. On [developer.amazon.com/alexa/console/ask](https://developer.amazon.com/alexa/console/ask), sign in with the
    Amazon account of your Echo devices and click **Create Skill**: name `Ma météo`, language **French (FR)**,
-   type **Other → Custom**, hosting **Alexa-hosted (Node.js)**, template **Start from scratch**.
-2. **Build → Interaction Model → JSON Editor**: paste `skill-package/interactionModels/custom/fr-FR.json`,
-   then **Save** and **Build skill**.
-3. **Build → Interfaces**: turn on **Alexa Presentation Language** (at least Echo Show), then **Save**.
-4. **Code** tab: replace `index.js` and `package.json` with those of `lambda/`, then add `config.js`, `card.mjs`,
-   `meteo.mjs`, `fetch-shim.js`, `apl/meteo.json` and the whole `site/` folder (including `site/package.json`).
-   Click **Deploy**.
-5. **Test** tab: choose **Development** and type « ouvre ma météo ».
+   type **Other → Custom**, hosting **Alexa-hosted (Node.js)**, region **EU (Ireland)**, template
+   **Start from scratch**. Wait for the creation to finish, then copy the **skill ID** (`amzn1.ask.skill.…`,
+   shown under the skill name in the console list, *Copy Skill ID*).
+2. On a computer with Node.js: `npx ask-cli util generate-lwa-tokens`, sign in with the same Amazon account in the
+   browser page that opens, and copy the `refresh_token` value it prints (`Atzr|…`).
+3. In the GitHub repository: **Settings → Secrets and variables → Actions → New repository secret**:
+   `ASK_SKILL_ID` = the skill ID, `ASK_REFRESH_TOKEN` = the refresh token. The token gives access to your Alexa
+   developer account: keep it only there.
+4. **Actions → Alexa skill → Run workflow** (branch main). The `deploy` job pushes the code, the interaction model
+   and the APL interface to the skill; Amazon builds it in a few minutes.
+5. In the console, **Test** tab: choose **Development** and type « ouvre ma météo ».
+
+After that, every change merged in main under `alexa-skill/` or `assets/js/` is deployed by the same workflow.
+Edits made in the console's Code tab are overwritten by the next deployment.
 
 The skill stays in development: it is not published and only works on the Echo devices of the account that
 created it. To show it every morning on an Echo Show, create an Alexa routine whose action is
