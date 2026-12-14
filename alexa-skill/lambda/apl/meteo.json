@@ -7,27 +7,34 @@
   "resources": [
     {
       "colors": { "bg": "#0b0f17", "card": "#151b27", "text": "#e8ecf3", "muted": "#8b96aa", "rain": "#4a9eff" },
-      "dimensions": { "pad": "4vw" }
+      "dimensions": { "pad": "4vw", "city": "30dp", "bigEmoji": "120dp", "bigTemp": "100dp", "nowLabel": "28dp",
+        "tileEmoji": "64dp", "tileTemp": "34dp", "tileSmall": "22dp", "label": "20dp", "gap": "14dp" }
     },
-    { "when": "${viewport.width < 1100}", "dimensions": { "pad": "3vw" } }
+    { "when": "${viewport.width < 1100}", "dimensions": { "pad": "3vw" } },
+    {
+      "description": "Echo Show 5 and other small screens (480 dp high)",
+      "when": "${viewport.height < 600}",
+      "dimensions": { "pad": "3vw", "city": "20dp", "bigEmoji": "64dp", "bigTemp": "56dp", "nowLabel": "20dp",
+        "tileEmoji": "36dp", "tileTemp": "22dp", "tileSmall": "16dp", "label": "15dp", "gap": "8dp" }
+    }
   ],
   "styles": {
-    "muted": { "values": [{ "color": "@muted", "fontSize": "22dp" }] },
-    "label": { "values": [{ "color": "@muted", "fontSize": "20dp", "letterSpacing": "2dp" }] }
+    "muted": { "values": [{ "color": "@muted", "fontSize": "@tileSmall" }] },
+    "label": { "values": [{ "color": "@muted", "fontSize": "@label", "letterSpacing": "1dp" }] }
   },
   "layouts": {
     "Tile": {
       "parameters": ["item"],
       "item": {
         "type": "Container", "grow": 1, "shrink": 1, "basis": 0, "alignItems": "center", "justifyContent": "center",
-        "backgroundColor": "@card", "borderRadius": "18dp", "paddingTop": "2vh", "paddingBottom": "2vh",
+        "backgroundColor": "@card", "borderRadius": "14dp", "paddingTop": "1.5vh", "paddingBottom": "1.5vh",
         "items": [
           { "type": "Text", "text": "${item.label}", "style": "label" },
-          { "type": "Text", "text": "${item.emoji}", "fontSize": "64dp", "paddingTop": "1vh", "paddingBottom": "1vh" },
-          { "type": "Text", "text": "${item.t}", "fontSize": "34dp", "fontWeight": "700", "color": "@text", "when": "${item.t}" },
-          { "type": "Text", "text": "${item.tmax}", "fontSize": "34dp", "fontWeight": "700", "color": "@text", "when": "${item.tmax}" },
-          { "type": "Text", "text": "${item.tmin}", "fontSize": "24dp", "color": "@muted", "when": "${item.tmin}" },
-          { "type": "Text", "text": "${item.rain}", "fontSize": "22dp", "color": "@rain", "paddingTop": "4dp" }
+          { "type": "Text", "text": "${item.emoji}", "fontSize": "@tileEmoji", "paddingTop": "1vh", "paddingBottom": "1vh" },
+          { "type": "Text", "text": "${item.t}", "fontSize": "@tileTemp", "fontWeight": "700", "color": "@text", "when": "${item.t}" },
+          { "type": "Text", "text": "${item.tmax}", "fontSize": "@tileTemp", "fontWeight": "700", "color": "@text", "when": "${item.tmax}" },
+          { "type": "Text", "text": "${item.tmin}", "fontSize": "@tileSmall", "color": "@muted", "when": "${item.tmin}" },
+          { "type": "Text", "text": "${item.rain}", "fontSize": "@tileSmall", "color": "@rain", "paddingTop": "4dp" }
         ]
       }
     }
@@ -42,32 +49,32 @@
           {
             "type": "Container", "direction": "row", "alignItems": "center",
             "items": [
-              { "type": "Text", "text": "${meteo.city}", "fontSize": "30dp", "fontWeight": "700", "color": "@text", "grow": 1 },
-              { "type": "Text", "text": "${meteo.updated}", "style": "muted", "fontSize": "18dp", "when": "${viewport.shape != 'round'}" }
+              { "type": "Text", "text": "${meteo.city}", "fontSize": "@city", "fontWeight": "700", "color": "@text", "grow": 1 },
+              { "type": "Text", "text": "${meteo.updated}", "style": "muted", "when": "${viewport.shape != 'round'}" }
             ]
           },
           {
-            "type": "Container", "direction": "row", "alignItems": "center", "paddingTop": "2vh", "paddingBottom": "3vh",
+            "type": "Container", "direction": "row", "alignItems": "center", "paddingTop": "1.5vh", "paddingBottom": "2vh",
             "items": [
-              { "type": "Text", "text": "${meteo.now.emoji}", "fontSize": "120dp", "paddingRight": "28dp" },
+              { "type": "Text", "text": "${meteo.now.emoji}", "fontSize": "@bigEmoji", "paddingRight": "@gap" },
               {
                 "type": "Container",
                 "items": [
                   { "type": "Text", "text": "${meteo.title}", "style": "label" },
-                  { "type": "Text", "text": "${meteo.now.t}", "fontSize": "100dp", "fontWeight": "800", "color": "@text" },
-                  { "type": "Text", "text": "${meteo.now.label}", "fontSize": "28dp", "color": "@text" },
+                  { "type": "Text", "text": "${meteo.now.t}", "fontSize": "@bigTemp", "fontWeight": "800", "color": "@text" },
+                  { "type": "Text", "text": "${meteo.now.label}", "fontSize": "@nowLabel", "color": "@text" },
                   { "type": "Text", "text": "${meteo.now.range}", "style": "muted", "paddingTop": "6dp" }
                 ]
               }
             ]
           },
           {
-            "type": "Container", "direction": "row", "grow": 1, "spacing": "14dp", "data": "${meteo.periods}",
+            "type": "Container", "direction": "row", "grow": 1, "spacing": "@gap", "data": "${meteo.periods}",
             "when": "${viewport.shape != 'round' && meteo.periods.length > 0}",
             "items": [{ "type": "Tile", "item": "${data}" }]
           },
           {
-            "type": "Container", "direction": "row", "grow": 1, "spacing": "14dp", "data": "${meteo.days}",
+            "type": "Container", "direction": "row", "grow": 1, "spacing": "@gap", "data": "${meteo.days}",
             "when": "${viewport.shape != 'round' && meteo.days.length > 0}",
             "items": [{ "type": "Tile", "item": "${data}" }]
           }
