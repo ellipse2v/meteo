@@ -32,7 +32,7 @@ test('a slow station does not block the answer: raw forecast, then cached', asyn
   const d = await weatherFor({ siteUrl: SITE, city: 'saint-maur-des-fosses', stationMs: 100 });
   assert.ok(Date.now() - t0 < 2000);
   assert.strictEqual(d.city, 'Saint-Maur-des-Fossés');
-  assert.doesNotMatch(d.speech.today, /corrigé/);
+  assert.match(d.views.auto.speech, /Saint-Maur-des-Fossés : /);
   const n = calls.length;
   await weatherFor({ siteUrl: SITE, city: 'saint-maur-des-fosses', stationMs: 100 });
   assert.strictEqual(calls.length, n); // served from the cache

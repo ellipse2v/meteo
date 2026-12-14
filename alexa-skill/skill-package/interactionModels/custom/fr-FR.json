@@ -3,13 +3,61 @@
     "languageModel": {
       "invocationName": "ma météo",
       "intents": [
-        { "name": "TodayIntent", "samples": ["aujourd'hui", "la météo", "la météo du jour", "la météo d'aujourd'hui", "quel temps fait-il", "quel temps il fait", "affiche la météo"] },
-        { "name": "TomorrowIntent", "samples": ["demain", "pour demain", "la météo de demain", "quel temps fera-t-il demain", "quel temps il fera demain", "et demain"] },
-        { "name": "AMAZON.HelpIntent", "samples": [] },
-        { "name": "AMAZON.CancelIntent", "samples": [] },
-        { "name": "AMAZON.StopIntent", "samples": [] },
-        { "name": "AMAZON.NavigateHomeIntent", "samples": [] },
-        { "name": "AMAZON.FallbackIntent", "samples": [] }
+        {
+          "name": "TodayIntent",
+          "samples": [
+            "aujourd'hui",
+            "la météo",
+            "la météo du jour",
+            "la météo d'aujourd'hui",
+            "quel temps fait-il",
+            "quel temps il fait",
+            "affiche la météo"
+          ]
+        },
+        {
+          "name": "TomorrowIntent",
+          "samples": [
+            "demain",
+            "pour demain",
+            "la météo de demain",
+            "quel temps fera-t-il demain",
+            "quel temps il fera demain",
+            "et demain"
+          ]
+        },
+        {
+          "name": "WeekIntent",
+          "samples": [
+            "la semaine",
+            "pour la semaine",
+            "cette semaine",
+            "les prochains jours",
+            "la météo de la semaine",
+            "les jours suivants",
+            "les cinq prochains jours"
+          ]
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NavigateHomeIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        }
       ],
       "types": []
     }

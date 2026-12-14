@@ -2,46 +2,32 @@
   "type": "APL",
   "version": "2023.3",
   "theme": "dark",
-  "description": "Weather card of the skill « Ma météo » (data: lambda/card.mjs skillData).",
+  "description": "Weather card of the skill « Ma météo »: one day by periods, or the next days (data: lambda/index.js datasource).",
+  "settings": { "idleTimeout": 120000 },
   "resources": [
     {
-      "colors": { "bg": "#0b0f17", "card": "#151b27", "line": "#263044", "text": "#e8ecf3", "muted": "#8b96aa", "accent": "#4a9eff", "rain": "#4a9eff" },
+      "colors": { "bg": "#0b0f17", "card": "#151b27", "text": "#e8ecf3", "muted": "#8b96aa", "rain": "#4a9eff" },
       "dimensions": { "pad": "4vw" }
     },
-    {
-      "when": "${viewport.width < 1100}",
-      "dimensions": { "pad": "3vw" }
-    }
+    { "when": "${viewport.width < 1100}", "dimensions": { "pad": "3vw" } }
   ],
   "styles": {
     "muted": { "values": [{ "color": "@muted", "fontSize": "22dp" }] },
-    "label": { "values": [{ "color": "@muted", "fontSize": "18dp", "letterSpacing": "2dp" }] }
+    "label": { "values": [{ "color": "@muted", "fontSize": "20dp", "letterSpacing": "2dp" }] }
   },
   "layouts": {
-    "HourCard": {
-      "parameters": ["hour"],
-      "item": {
-        "type": "Container", "width": "112dp", "height": "100%", "alignItems": "center", "justifyContent": "center",
-        "backgroundColor": "@card", "borderRadius": "16dp", "spacing": "10dp",
-        "items": [
-          { "type": "Text", "text": "${hour.h}", "style": "muted", "fontSize": "20dp" },
-          { "type": "Text", "text": "${hour.emoji}", "fontSize": "40dp", "paddingTop": "6dp", "paddingBottom": "6dp" },
-          { "type": "Text", "text": "${hour.t}", "fontSize": "26dp", "fontWeight": "700", "color": "@text" },
-          { "type": "Text", "text": "${hour.rain}", "fontSize": "18dp", "color": "@rain" }
-        ]
-      }
-    },
-    "DayCard": {
-      "parameters": ["day"],
+    "Tile": {
+      "parameters": ["item"],
       "item": {
         "type": "Container", "grow": 1, "shrink": 1, "basis": 0, "alignItems": "center", "justifyContent": "center",
-        "backgroundColor": "@card", "borderRadius": "16dp", "spacing": "10dp", "paddingTop": "14dp", "paddingBottom": "14dp",
+        "backgroundColor": "@card", "borderRadius": "18dp", "paddingTop": "2vh", "paddingBottom": "2vh",
         "items": [
-          { "type": "Text", "text": "${day.label}", "style": "label", "fontSize": "18dp" },
-          { "type": "Text", "text": "${day.emoji}", "fontSize": "42dp", "paddingTop": "6dp", "paddingBottom": "6dp" },
-          { "type": "Text", "text": "${day.tmax}", "fontSize": "28dp", "fontWeight": "700", "color": "@text" },
-          { "type": "Text", "text": "${day.tmin}", "fontSize": "22dp", "color": "@muted" },
-          { "type": "Text", "text": "${day.rain}", "fontSize": "18dp", "color": "@rain" }
+          { "type": "Text", "text": "${item.label}", "style": "label" },
+          { "type": "Text", "text": "${item.emoji}", "fontSize": "64dp", "paddingTop": "1vh", "paddingBottom": "1vh" },
+          { "type": "Text", "text": "${item.t}", "fontSize": "34dp", "fontWeight": "700", "color": "@text", "when": "${item.t}" },
+          { "type": "Text", "text": "${item.tmax}", "fontSize": "34dp", "fontWeight": "700", "color": "@text", "when": "${item.tmax}" },
+          { "type": "Text", "text": "${item.tmin}", "fontSize": "24dp", "color": "@muted", "when": "${item.tmin}" },
+          { "type": "Text", "text": "${item.rain}", "fontSize": "22dp", "color": "@rain", "paddingTop": "4dp" }
         ]
       }
     }
@@ -51,7 +37,7 @@
     "items": [
       {
         "type": "Container", "width": "100vw", "height": "100vh", "backgroundColor": "@bg",
-        "paddingLeft": "@pad", "paddingRight": "@pad", "paddingTop": "3vh", "paddingBottom": "3vh",
+        "paddingLeft": "@pad", "paddingRight": "@pad", "paddingTop": "3vh", "paddingBottom": "4vh",
         "items": [
           {
             "type": "Container", "direction": "row", "alignItems": "center",
@@ -61,29 +47,29 @@
             ]
           },
           {
-            "type": "Container", "direction": "row", "alignItems": "center", "paddingTop": "2vh", "paddingBottom": "2vh",
+            "type": "Container", "direction": "row", "alignItems": "center", "paddingTop": "2vh", "paddingBottom": "3vh",
             "items": [
-              { "type": "Text", "text": "${meteo.now.emoji}", "fontSize": "110dp", "paddingRight": "24dp" },
+              { "type": "Text", "text": "${meteo.now.emoji}", "fontSize": "120dp", "paddingRight": "28dp" },
               {
                 "type": "Container",
                 "items": [
                   { "type": "Text", "text": "${meteo.title}", "style": "label" },
-                  { "type": "Text", "text": "${meteo.now.t}", "fontSize": "96dp", "fontWeight": "800", "color": "@text" },
-                  { "type": "Text", "text": "${meteo.now.label}", "fontSize": "26dp", "color": "@text" },
-                  { "type": "Text", "text": "${meteo.now.range}   ${meteo.now.wind}", "style": "muted", "paddingTop": "6dp" }
+                  { "type": "Text", "text": "${meteo.now.t}", "fontSize": "100dp", "fontWeight": "800", "color": "@text" },
+                  { "type": "Text", "text": "${meteo.now.label}", "fontSize": "28dp", "color": "@text" },
+                  { "type": "Text", "text": "${meteo.now.range}", "style": "muted", "paddingTop": "6dp" }
                 ]
               }
             ]
           },
           {
-            "type": "Sequence", "scrollDirection": "horizontal", "height": "26vh", "spacing": "12dp", "data": "${meteo.hours}",
-            "when": "${viewport.shape != 'round' && viewport.height >= 600}",
-            "items": [{ "type": "HourCard", "hour": "${data}" }]
+            "type": "Container", "direction": "row", "grow": 1, "spacing": "14dp", "data": "${meteo.periods}",
+            "when": "${viewport.shape != 'round' && meteo.periods.length > 0}",
+            "items": [{ "type": "Tile", "item": "${data}" }]
           },
           {
-            "type": "Container", "direction": "row", "grow": 1, "paddingTop": "2vh", "spacing": "12dp", "data": "${meteo.days}",
-            "when": "${viewport.shape != 'round'}",
-            "items": [{ "type": "DayCard", "day": "${data}" }]
+            "type": "Container", "direction": "row", "grow": 1, "spacing": "14dp", "data": "${meteo.days}",
+            "when": "${viewport.shape != 'round' && meteo.days.length > 0}",
+            "items": [{ "type": "Tile", "item": "${data}" }]
           }
         ]
       }

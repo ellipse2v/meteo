@@ -3,13 +3,16 @@ const assert = require('node:assert');
 const { _test: skill } = require('../index');
 const doc = require('../apl/meteo.json');
 
+const view = (title, extra) => Object.assign({ title, speech: `${title} & vent`, periods: [], day: { emoji: '☀️', label: 'Ciel dégagé', range: '4° / 12°', tmax: '12°' } }, extra);
 const data = {
     city: 'Saint-Maur-des-Fossés', updated: '15h30',
-    now: { t: '8°', emoji: '🌧️', label: 'Pluie faible', wind: '20 km/h SO', range: '6° / 10°' },
-    hours: [{ h: '16h', t: '8°', emoji: '🌧️', rain: '60 %' }],
-    days: [{ label: "Aujourd'hui", emoji: '🌧️', cond: 'Pluie faible', tmax: '10°', tmin: '6°', rain: '3 mm' },
-        { label: 'Demain', emoji: '☀️', cond: 'Ciel dégagé', tmax: '12°', tmin: '4°', rain: '' }],
-    speech: { today: 'Pluie faible, 8° & vent', tomorrow: 'Demain : soleil' },
+    now: { t: '8°', emoji: '🌧️', label: 'Pluie faible' },
+    views: {
+        auto: view("Aujourd'hui", { periods: [{ label: 'Soir', emoji: '🌧️', t: '6 – 8°', rain: '2 mm' }] }),
+        today: view("Aujourd'hui"),
+        tomorrow: view('Demain', { periods: [{ label: 'Matin', emoji: '☀️', t: '4°', rain: '' }] }),
+        week: { title: '5 jours', speech: 'Les prochains jours', days: [{ label: 'Demain', emoji: '☀️', tmax: '12°', tmin: '4°', rain: '' }] },
+    },
 };
 
 // Minimal response builder recording what the handler does.
@@ -25,19 +28,22 @@ function input(apl) {
     return { responseBuilder: rb, requestEnvelope: { context: { System: { device } } } };
 }
 
-test('today on an Echo Show: speech escaped for SSML and the APL card', async () => {
-    const out = await skill.answer(input(true), 'today', async () => data);
-    assert.strictEqual(out.speech, 'Pluie faible, 8° &amp; vent');
+test('auto on an Echo Show: speech escaped for SSML and the periods card', async () => {
+    const out = await skill.answer(input(true), 'auto', async () => data);
+    assert.strictEqual(out.speech, "Aujourd'hui &amp; vent");
     assert.strictEqual(out.directives.length, 1);
     assert.strictEqual(out.directives[0].document, doc);
-    assert.strictEqual(out.directives[0].datasources.meteo.updated, 'Mis à jour à 15h30');
+    const m = out.directives[0].datasources.meteo;
+    assert.deepStrictEqual([m.updated, m.title, m.now.t, m.periods.length, m.days.length], ['Mis à jour à 15h30', "Aujourd'hui", '8°', 1, 0]);
 });
 
-test('tomorrow: tomorrow first, no card on a speaker without screen', async () => {
-    const m = skill.datasource(data, 'tomorrow').meteo;
-    assert.deepStrictEqual([m.title, m.now.t, m.now.label, m.days.length, m.hours.length], ['Demain', '12°', 'Ciel dégagé', 1, 0]);
-    const out = await skill.answer(input(false), 'tomorrow', async () => data);
-    assert.strictEqual(out.speech, 'Demain : soleil');
+test('tomorrow shows the day itself, the week its days; no card without screen', async () => {
+    const t = skill.datasource(data, 'tomorrow').meteo;
+    assert.deepStrictEqual([t.title, t.now.t, t.now.label, t.periods.length], ['Demain', '12°', 'Ciel dégagé', 1]);
+    const w = skill.datasource(data, 'week').meteo;
+    assert.deepStrictEqual([w.periods.length, w.days.length, w.now.t], [0, 1, '8°']);
+    const out = await skill.answer(input(false), 'week', async () => data);
+    assert.strictEqual(out.speech, 'Les prochains jours');
     assert.strictEqual(out.directives.length, 0);
 });
 

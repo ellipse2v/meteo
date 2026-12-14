@@ -1,6 +1,6 @@
 // Alexa skill « Ma météo »: the forecast of the site ellipse2v/meteo, computed here with the same
 // modules (./site), read aloud and shown on Echo Show.
-// "Alexa, ouvre ma météo" (today), "Alexa, demande à ma météo pour demain".
+// "Alexa, ouvre ma météo" (rest of today, tomorrow from 18h), "… pour demain", "… pour la semaine".
 const Alexa = require('ask-sdk-core');
 const config = require('./config');
 const document = require('./apl/meteo.json');
@@ -8,21 +8,22 @@ require('./fetch-shim').install();
 
 const ssml = (text) => String(text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-// Data source of the APL document: the card of the day, or tomorrow first in the day list.
-function datasource(data, which) {
-    const days = data.days || [];
-    const d1 = days[1];
-    const now = which === 'tomorrow' && d1
-        ? { emoji: d1.emoji, t: d1.tmax, label: d1.cond, range: `${d1.tmin} / ${d1.tmax}`, wind: d1.rain }
-        : data.now;
+// Data source of the APL document for a view: 'auto', 'today', 'tomorrow' or 'week'.
+function datasource(data, view) {
+    const v = data.views[view];
+    const day = v.day;
+    // the big block: now for today and the week, the day itself for tomorrow
+    const head = view === 'tomorrow' || (view === 'auto' && v.title === 'Demain')
+        ? { emoji: day ? day.emoji : '', t: day ? day.tmax : '', label: day ? day.label : '', range: day ? day.range : '' }
+        : { emoji: data.now.emoji, t: data.now.t, label: data.now.label, range: day ? day.range : '' };
     return {
         meteo: {
             city: data.city,
             updated: data.updated ? `Mis à jour à ${data.updated}` : '',
-            now,
-            hours: which === 'tomorrow' ? [] : data.hours,
-            days: which === 'tomorrow' ? days.slice(1) : days,
-            title: which === 'tomorrow' ? 'Demain' : 'Maintenant',
+            title: v.title,
+            now: head,
+            periods: v.periods || [],
+            days: v.days || [],
         },
     };
 }
@@ -32,7 +33,7 @@ function supportsApl(requestEnvelope) {
     return !!(dev && dev.supportedInterfaces && dev.supportedInterfaces['Alexa.Presentation.APL']);
 }
 
-async function answer(handlerInput, which, load = (opts) => import('./meteo.mjs').then((m) => m.weatherFor(opts))) {
+async function answer(handlerInput, view, load = (opts) => import('./meteo.mjs').then((m) => m.weatherFor(opts))) {
     const rb = handlerInput.responseBuilder;
     let data;
     try {
@@ -41,13 +42,13 @@ async function answer(handlerInput, which, load = (opts) => import('./meteo.mjs'
         console.log('Weather: ' + (e && e.stack));
         return rb.speak('Je n’arrive pas à obtenir la météo. ' + ssml(e.message)).getResponse();
     }
-    rb.speak(ssml(data.speech[which]));
+    rb.speak(ssml(data.views[view].speech));
     if (supportsApl(handlerInput.requestEnvelope)) {
         rb.addDirective({
             type: 'Alexa.Presentation.APL.RenderDocument',
             token: 'meteo',
             document,
-            datasources: datasource(data, which),
+            datasources: datasource(data, view),
         });
     }
     return rb.withShouldEndSession(true).getResponse();
@@ -57,14 +58,15 @@ const intent = (name) => (h) => Alexa.getRequestType(h.requestEnvelope) === 'Int
 
 const LaunchHandler = {
     canHandle: (h) => Alexa.getRequestType(h.requestEnvelope) === 'LaunchRequest',
-    handle: (h) => answer(h, 'today'),
+    handle: (h) => answer(h, 'auto'),
 };
 const TodayHandler = { canHandle: intent('TodayIntent'), handle: (h) => answer(h, 'today') };
 const TomorrowHandler = { canHandle: intent('TomorrowIntent'), handle: (h) => answer(h, 'tomorrow') };
+const WeekHandler = { canHandle: intent('WeekIntent'), handle: (h) => answer(h, 'week') };
 
 const HelpHandler = {
     canHandle: (h) => intent('AMAZON.HelpIntent')(h) || intent('AMAZON.FallbackIntent')(h),
-    handle: (h) => h.responseBuilder.speak('Dites : aujourd’hui, ou demain.').reprompt('Aujourd’hui ou demain ?').getResponse(),
+    handle: (h) => h.responseBuilder.speak('Dites : aujourd’hui, demain, ou la semaine.').reprompt('Aujourd’hui, demain ou la semaine ?').getResponse(),
 };
 
 const StopHandler = {
@@ -86,7 +88,7 @@ const ErrorHandler = {
 };
 
 const skill = Alexa.SkillBuilders.custom()
-    .addRequestHandlers(LaunchHandler, TodayHandler, TomorrowHandler, HelpHandler, StopHandler, SessionEndedHandler)
+    .addRequestHandlers(LaunchHandler, TodayHandler, TomorrowHandler, WeekHandler, HelpHandler, StopHandler, SessionEndedHandler)
     .addErrorHandlers(ErrorHandler)
     .create();
 

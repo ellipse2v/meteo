@@ -1,10 +1,14 @@
 # Alexa skill « Ma météo »
 
-A private Alexa skill that reads the forecast of one city of the site aloud and shows a card on Echo Show
-(now, the next 8 hours, the next 5 days). The spoken bulletin leaves out the model and the correction, to stay short.
+A private Alexa skill that reads the forecast of one city of the site and shows it on Echo Show.
 
-- « Alexa, ouvre ma météo »: the rest of today (tomorrow after 18 h).
-- « Alexa, demande à ma météo pour demain »: tomorrow.
+- « Alexa, ouvre ma météo »: morning, noon, afternoon and evening of the rest of today (of tomorrow from 18 h),
+  on screen as four tiles under the current weather.
+- « Alexa, demande à ma météo pour demain »: the same for tomorrow.
+- « Alexa, demande à ma météo pour la semaine »: the next 5 days (only when asked).
+
+The spoken text stays short: sky and temperatures per period, rain only from 0.5 mm or a 50 % chance, gusts only from
+50 km/h.
 
 The skill computes the forecast exactly like the page: it runs the site's own modules (copied in `lambda/site/`),
 merges the two models, corrects the temperatures with the reference station of the city (last 3 days) and refines

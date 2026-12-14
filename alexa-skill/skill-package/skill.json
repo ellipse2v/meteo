@@ -8,7 +8,8 @@
           "description": "Skill privée : prévision Open-Meteo corrigée avec la station Météo-France la plus proche (30 jours d'écarts par modèle), lue à voix haute et affichée sur les Echo à écran.",
           "examplePhrases": [
             "Alexa, ouvre ma météo",
-            "Alexa, demande à ma météo pour demain"
+            "Alexa, demande à ma météo pour demain",
+            "Alexa, demande à ma météo pour la semaine"
           ],
           "keywords": [
             "météo",
