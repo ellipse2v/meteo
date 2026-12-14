@@ -5,5 +5,5 @@ import { weatherFor } from './meteo.mjs';
 
 const t0 = Date.now();
 const d = await weatherFor({ siteUrl: config.siteUrl, city: process.argv[2] || config.city, stationMs: 6000 });
-console.log(JSON.stringify({ ...d, speech: undefined }, null, 2));
-console.log(`\nAujourd'hui : ${d.speech.today}\n\nDemain : ${d.speech.tomorrow}\n\n${Date.now() - t0} ms`);
+for (const [name, v] of Object.entries(d.views)) console.log(`\n${name} (${v.title}) : ${v.speech}`);
+console.log(`\n${JSON.stringify({ ...d, views: undefined, today: d.views.today.periods })}\n${Date.now() - t0} ms`);
