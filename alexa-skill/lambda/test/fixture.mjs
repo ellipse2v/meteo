@@ -1,4 +1,4 @@
-// Synthetic Open-Meteo answers (shape of the raw API) for the tests: 3 days from 2026-12-13, Paris time.
+// Synthetic Open-Meteo answers (shape of the raw API) for the tests: 3 days from 2026-12-13 (or `start`), Paris time.
 export const HOURLY = [
   'temperature_2m', 'apparent_temperature', 'relative_humidity_2m', 'precipitation',
   'precipitation_probability', 'weather_code', 'cloud_cover', 'wind_speed_10m',
@@ -10,7 +10,10 @@ export const DAILY = [
   'precipitation_hours', 'wind_speed_10m_max', 'wind_gusts_10m_max',
   'wind_direction_10m_dominant', 'sunrise', 'sunset', 'uv_index_max', 'snowfall_sum',
 ];
-const DATES = ['2026-12-13', '2026-12-14', '2026-12-15'];
+const threeDays = (start) => [0, 1, 2].map((k) => new Date(Date.parse(`${start}T00:00Z`) + k * 864e5).toISOString().slice(0, 10));
+
+// Today in the fixture's time (UTC+1): for tests that go through the real clock.
+export const fixtureToday = () => new Date(Date.now() + 3600e3).toISOString().slice(0, 10);
 
 function hourValue(v, k) {
   const hour = k % 24;
@@ -49,7 +52,8 @@ function dayValue(v, k, date) {
 }
 
 // Raw /v1/forecast answer for two models: the first one has no data after day 1 (filled by the second).
-export function rawForecast(models = ['meteofrance_seamless', 'best_match']) {
+export function rawForecast(models = ['meteofrance_seamless', 'best_match'], start = '2026-12-13') {
+  const DATES = threeDays(start);
   const time = DATES.flatMap((d) => Array.from({ length: 24 }, (_, h) => `${d}T${String(h).padStart(2, '0')}:00`));
   const hourly = { time }, daily = { time: DATES };
   models.forEach((m, mi) => {

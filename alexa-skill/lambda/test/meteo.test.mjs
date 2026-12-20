@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import { weatherFor, withDeadline, clearCache } from '../meteo.mjs';
-import { rawForecast, CITIES, reply } from './fixture.mjs';
+import { rawForecast, fixtureToday, CITIES, reply } from './fixture.mjs';
 
 const SITE = 'https://example.test/meteo/';
 
@@ -11,7 +11,7 @@ function mockFetch(station = 'hang') {
   globalThis.fetch = async (url) => {
     calls.push(String(url));
     if (url === `${SITE}cities.json`) return reply(CITIES);
-    if (String(url).startsWith('https://api.open-meteo.com/v1/forecast') && String(url).includes('daily=')) return reply(rawForecast());
+    if (String(url).startsWith('https://api.open-meteo.com/v1/forecast') && String(url).includes('daily=')) return reply(rawForecast(undefined, fixtureToday())); // weatherFor reads the real clock
     if (String(url).startsWith('https://ensemble-api.open-meteo.com')) return reply({ reason: 'down' }, 503);
     if (station === 'hang') return new Promise(() => {});
     throw new Error('offline');

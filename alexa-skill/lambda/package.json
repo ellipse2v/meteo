@@ -4,6 +4,7 @@
   "description": "Alexa skill « Ma météo »: the forecast of the site ellipse2v/meteo (station-corrected), read aloud and shown on Echo Show.",
   "main": "index.js",
   "license": "AGPL-3.0",
+  "engines": { "node": ">=24" },
   "scripts": { "test": "node --test test/*.test.mjs test/*.test.js" },
   "dependencies": { "ask-sdk-core": "^2.14.0", "ask-sdk-model": "^1.86.0" }
 }
