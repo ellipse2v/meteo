@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - run: npm install --no-audit --no-fund
       - run: npm test
       - name: Live run (Open-Meteo, Météo-France station, published history)
@@ -40,6 +40,7 @@ jobs:
       LAMBDA_ARN: ${{ secrets.AWS_LAMBDA_ARN }}
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      LAMBDA_RUNTIME: nodejs24.x
     steps:
       - name: Check secrets
         id: secrets
@@ -56,7 +57,7 @@ jobs:
       - uses: actions/setup-node@v4
         if: steps.secrets.outputs.ok == 'true'
         with:
-          node-version: 22
+          node-version: 24
       - name: Code to AWS Lambda
         if: steps.secrets.outputs.ok == 'true'
         run: |
@@ -72,6 +73,22 @@ jobs:
           cd ..
           aws lambda update-function-code --function-name "$LAMBDA_ARN" --zip-file fileb://skill.zip --query 'LastModified' --output text
           aws lambda wait function-updated --function-name "$LAMBDA_ARN"
+      - name: Lambda runtime (Node.js 24)
+        if: steps.secrets.outputs.ok == 'true'
+        run: |
+          set -uo pipefail
+          export AWS_DEFAULT_REGION=$(cut -d: -f4 <<<"$LAMBDA_ARN")
+          runtime=$(aws lambda get-function-configuration --function-name "$LAMBDA_ARN" --query 'Runtime' --output text)
+          if [ "$runtime" = "$LAMBDA_RUNTIME" ]; then echo "Runtime: $runtime"; exit 0; fi
+          # Needs lambda:UpdateFunctionConfiguration in the IAM policy (README, step 3). Without it, only warn:
+          # the code is deployed and the old runtime keeps running.
+          if aws lambda update-function-configuration --function-name "$LAMBDA_ARN" --runtime "$LAMBDA_RUNTIME" \
+              --query 'Runtime' --output text; then
+            aws lambda wait function-updated --function-name "$LAMBDA_ARN"
+            echo "Runtime: $runtime -> $LAMBDA_RUNTIME"
+          else
+            echo "::warning::Lambda runtime is $runtime, not $LAMBDA_RUNTIME: add lambda:UpdateFunctionConfiguration to the IAM policy or change it in the AWS console (alexa-skill/README.md)"
+          fi
       - name: Manifest and interaction model to the skill
         if: steps.secrets.outputs.ok == 'true'
         run: |

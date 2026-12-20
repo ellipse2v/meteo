@@ -31,7 +31,7 @@ own AWS account (the free tier covers this use).
    **Custom**, hosting **Provision your own**, template **Start from scratch**. Copy its **skill ID**
    (`amzn1.ask.skill.…`).
 2. **Lambda function**: in the [AWS console](https://console.aws.amazon.com/lambda), region **eu-west-1 (Ireland)**
-   (the region Alexa calls for Europe), **Create function**: name `ma-meteo`, runtime **Node.js 22.x or 24.x**, default
+   (the region Alexa calls for Europe), **Create function**: name `ma-meteo`, runtime **Node.js 24.x**, default
    execution role. Then:
    - **Configuration → General configuration**: timeout **10 s**, memory **256 MB**.
    - **Add trigger → Alexa** (Alexa Skills Kit), skill ID verification on, paste the skill ID.
@@ -41,7 +41,8 @@ own AWS account (the free tier covers this use).
 
    ```json
    { "Version": "2012-10-17", "Statement": [{ "Effect": "Allow",
-     "Action": ["lambda:UpdateFunctionCode", "lambda:GetFunctionConfiguration", "lambda:GetFunction"],
+     "Action": ["lambda:UpdateFunctionCode", "lambda:UpdateFunctionConfiguration",
+       "lambda:GetFunctionConfiguration", "lambda:GetFunction"],
      "Resource": "arn:aws:lambda:eu-west-1:ACCOUNT:function:ma-meteo" }] }
    ```
 4. **Amazon developer token**: on a computer with Node.js, `npx ask-cli configure --no-browser`, open the URL it
@@ -60,6 +61,11 @@ created it. To show it every morning on an Echo Show, create an Alexa routine wh
 « Compétences → Ma météo ».
 
 ## Maintenance
+
+- Runtime: Node.js 24 (`nodejs24.x`; Node.js 24 is maintained until April 2028). The workflow switches the function to it
+  when it runs on another runtime; with an IAM policy created before `lambda:UpdateFunctionConfiguration` was
+  added, it only warns: add that action to the policy, or set the runtime by hand (Lambda → the function →
+  **Code → Runtime settings → Edit** → Node.js 24.x).
 
 - After a change in `assets/js/`, run `node alexa-skill/sync-site.mjs` and redeploy the `site/` folder:
   a test fails while the copies differ from the site.
